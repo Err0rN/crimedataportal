@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, MessageCircle, Plus, RefreshCw } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
+import { RecordDetailPanel } from '../components/RecordDetailPanel';
 
 const REGISTER_TYPES = [
   'GD',
@@ -27,6 +28,7 @@ export default function GrievanceRegistersPage({ currentUser }: { currentUser: a
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [selected, setSelected] = useState<any>(null);
 
   const canManage = ['SUPER_ADMIN', 'STATE_OFFICER', 'RANGE_DIG', 'DISTRICT_SP', 'SDPO', 'SHO'].includes(
     currentUser?.role
@@ -52,6 +54,7 @@ export default function GrievanceRegistersPage({ currentUser }: { currentUser: a
   useEffect(() => {
     setShowForm(false);
     setForm({});
+    setSelected(null);
     void load();
   }, [tab, registerType]);
 
@@ -199,7 +202,7 @@ export default function GrievanceRegistersPage({ currentUser }: { currentUser: a
                 <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>No records found.</td></tr>
               ) : (
                 items.map((item) => (
-                  <tr key={item._id}>
+                  <tr key={item._id} onClick={() => setSelected(item)} style={{ cursor: 'pointer' }}>
                     <td><code>{item.registerId || item.ticketNumber}</code></td>
                     <td>
                       {tab === 'registers'
@@ -220,6 +223,7 @@ export default function GrievanceRegistersPage({ currentUser }: { currentUser: a
           </table>
         </div>
       </div>
+      <RecordDetailPanel item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

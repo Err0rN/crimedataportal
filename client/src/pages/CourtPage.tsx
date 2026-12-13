@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Gavel, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
+import { RecordDetailPanel } from '../components/RecordDetailPanel';
 
 type Tab = 'process' | 'hearing' | 'sanction';
 
@@ -11,6 +12,7 @@ export default function CourtPage({ currentUser }: { currentUser: any }) {
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [selected, setSelected] = useState<any>(null);
 
   const canManage = ['SUPER_ADMIN', 'STATE_OFFICER', 'RANGE_DIG', 'DISTRICT_SP', 'SDPO', 'SHO', 'IO'].includes(
     currentUser?.role
@@ -38,6 +40,7 @@ export default function CourtPage({ currentUser }: { currentUser: any }) {
   useEffect(() => {
     setShowForm(false);
     setForm({});
+    setSelected(null);
     void load();
   }, [tab]);
 
@@ -232,7 +235,7 @@ export default function CourtPage({ currentUser }: { currentUser: any }) {
                 <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>No records found.</td></tr>
               ) : (
                 items.map((item) => (
-                  <tr key={item._id}>
+                  <tr key={item._id} onClick={() => setSelected(item)} style={{ cursor: 'pointer' }}>
                     <td><code>{item.processId || item.hearingId || item.sanctionId}</code></td>
                     <td>
                       {tab === 'process' && `${item.processType} · Against: ${item.issuedAgainst} · Court: ${item.issuedBy}`}
@@ -256,6 +259,7 @@ export default function CourtPage({ currentUser }: { currentUser: any }) {
           </table>
         </div>
       </div>
+      <RecordDetailPanel item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

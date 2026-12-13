@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Plus, RefreshCw, Search, UserX } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
+import { RecordDetailPanel } from '../components/RecordDetailPanel';
 
 type Tab = 'missing' | 'udb';
 
@@ -11,6 +12,7 @@ export default function MissingUdbPage({ currentUser }: { currentUser: any }) {
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [selected, setSelected] = useState<any>(null);
   const [q, setQ] = useState('');
 
   const canManage = ['SUPER_ADMIN', 'STATE_OFFICER', 'RANGE_DIG', 'DISTRICT_SP', 'SDPO', 'SHO', 'IO'].includes(
@@ -37,6 +39,7 @@ export default function MissingUdbPage({ currentUser }: { currentUser: any }) {
   useEffect(() => {
     setShowForm(false);
     setForm({});
+    setSelected(null);
     void load();
   }, [tab]);
 
@@ -205,7 +208,7 @@ export default function MissingUdbPage({ currentUser }: { currentUser: any }) {
                 <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>No records found.</td></tr>
               ) : (
                 items.map((item) => (
-                  <tr key={item._id}>
+                  <tr key={item._id} onClick={() => setSelected(item)} style={{ cursor: 'pointer' }}>
                     <td><code>{item.missingId || item.bodyId}</code></td>
                     <td>
                       {tab === 'missing'
@@ -229,6 +232,7 @@ export default function MissingUdbPage({ currentUser }: { currentUser: any }) {
           </table>
         </div>
       </div>
+      <RecordDetailPanel item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CarFront, GraduationCap, HeartHandshake, Plus, RefreshCw } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
+import { RecordDetailPanel } from '../components/RecordDetailPanel';
 
 type Tab = 'accident' | 'training' | 'welfare';
 
@@ -11,6 +12,7 @@ export default function AccidentTrainingWelfarePage({ currentUser }: { currentUs
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [selected, setSelected] = useState<any>(null);
 
   const canManage = ['SUPER_ADMIN', 'STATE_OFFICER', 'RANGE_DIG', 'DISTRICT_SP', 'SDPO', 'SHO'].includes(
     currentUser?.role
@@ -38,6 +40,7 @@ export default function AccidentTrainingWelfarePage({ currentUser }: { currentUs
   useEffect(() => {
     setShowForm(false);
     setForm({});
+    setSelected(null);
     void load();
   }, [tab]);
 
@@ -201,7 +204,7 @@ export default function AccidentTrainingWelfarePage({ currentUser }: { currentUs
                 <tr><td colSpan={4} style={{ textAlign: 'center', padding: 24, color: 'var(--muted)' }}>No records found.</td></tr>
               ) : (
                 items.map((item) => (
-                  <tr key={item._id}>
+                  <tr key={item._id} onClick={() => setSelected(item)} style={{ cursor: 'pointer' }}>
                     <td><code>{item.accidentId || item.trainingId || item.requestId}</code></td>
                     <td>
                       {tab === 'accident' && `${item.accidentType} · ${item.accidentPlace} (${item.roadType})`}
@@ -217,6 +220,7 @@ export default function AccidentTrainingWelfarePage({ currentUser }: { currentUs
           </table>
         </div>
       </div>
+      <RecordDetailPanel item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
