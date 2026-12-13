@@ -3,10 +3,13 @@ import crypto from 'node:crypto';
 const PREFIX = 'enc:v1:';
 
 function getKey(): Buffer {
-  const raw =
-    process.env.FIELD_ENCRYPTION_KEY ||
-    process.env.JWT_SECRET ||
-    'local-prototype-secret-change-me-please';
+  const raw = process.env.FIELD_ENCRYPTION_KEY || process.env.JWT_SECRET;
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FIELD_ENCRYPTION_KEY or JWT_SECRET must be set in production');
+    }
+    return crypto.createHash('sha256').update('local-prototype-secret-change-me-please').digest();
+  }
   return crypto.createHash('sha256').update(raw).digest();
 }
 

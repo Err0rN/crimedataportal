@@ -101,7 +101,7 @@ router.post('/mfa', authLimit, async (req, res, next) => {
     if (!user?.isActive) return res.status(401).json({ error: 'Account inactive' });
 
     const code = String(req.body.code || '').trim();
-    const allowDemoMfa = process.env.ALLOW_DEMO_MFA === 'true';
+    const allowDemoMfa = process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_MFA === 'true';
     const totpValid = user.mfaSecret ? verifyTotpCode(user.mfaSecret, code) : false;
     const demoValid = !user.mfaSecret && allowDemoMfa && code === '246810';
 

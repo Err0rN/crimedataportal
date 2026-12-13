@@ -18,7 +18,13 @@ export interface AuthRequest extends Request {
   user?: any;
 }
 
-const secret = () => process.env.JWT_SECRET || 'local-prototype-secret-change-me-please';
+const secret = () => {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  return 'local-prototype-secret-change-me-please';
+};
 
 export function signToken(user: any, expiresIn: string = '15m') {
   return jwt.sign({ sub: user._id.toString(), role: user.role }, secret(), {

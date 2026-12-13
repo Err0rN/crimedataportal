@@ -54,7 +54,7 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
 function sanitizeObject(obj: unknown): unknown {
@@ -70,9 +70,25 @@ function sanitizeObject(obj: unknown): unknown {
   return obj;
 }
 
+function sanitizeInPlace(obj: Record<string, unknown>) {
+  for (const key of Object.keys(obj)) {
+    if (key.startsWith('$') || key.includes('.')) {
+      delete obj[key];
+    } else {
+      obj[key] = sanitizeObject(obj[key]);
+    }
+  }
+}
+
 app.use((req, _res, next) => {
   if (req.body && typeof req.body === 'object') {
     req.body = sanitizeObject(req.body);
+  }
+  if (req.query && typeof req.query === 'object') {
+    sanitizeInPlace(req.query as Record<string, unknown>);
+  }
+  if (req.params && typeof req.params === 'object') {
+    sanitizeInPlace(req.params as Record<string, unknown>);
   }
   next();
 });
