@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -75,6 +75,7 @@ export default function RecordsPage({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
+  const formPanelRef = useRef<HTMLFormElement | null>(null);
   const [current, setCurrent] = useState<Item | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
@@ -186,6 +187,9 @@ export default function RecordsPage({
     setForm(item ? { ...item.data } : {});
     setError('');
     setModal(true);
+    requestAnimationFrame(() => {
+      formPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   async function submit(e: any) {
@@ -772,7 +776,7 @@ export default function RecordsPage({
       </div>
 
       {modal && (
-        <form className="panel" style={{ marginTop: 18 }} onSubmit={submit}>
+        <form ref={formPanelRef} className="panel" style={{ marginTop: 18 }} onSubmit={submit}>
           <div className="panel-heading">
             <div>
               <div className="eyebrow">
