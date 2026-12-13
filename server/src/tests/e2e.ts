@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import xlsx from 'xlsx';
+import { generateTotpCode } from '../services/crypto.js';
 
 const BASE = process.env.API_BASE || 'http://127.0.0.1:4000/api/v1';
 
@@ -23,17 +25,18 @@ async function req(p: string, init: RequestInit = {}, token?: string) {
   return { status: res.status, ok: res.ok, json, headers: res.headers };
 }
 
-async function login(username: string, password: string, mfa = false) {
+async function login(username: string, password: string, totpSecret?: string) {
   const r1 = await req('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });
   assert.equal(r1.status, 200, `Login failed for ${username}: ${JSON.stringify(r1.json)}`);
-  if (mfa) {
+  if (totpSecret) {
     assert.equal(r1.json.mfaRequired, true);
+    const code = generateTotpCode(totpSecret);
     const r2 = await req('/auth/mfa', {
       method: 'POST',
-      body: JSON.stringify({ challenge: r1.json.challenge, code: '246810' }),
+      body: JSON.stringify({ challenge: r1.json.challenge, code }),
     });
     assert.equal(r2.status, 200);
     return r2.json.accessToken as string;
@@ -53,7 +56,7 @@ async function main() {
   });
   assert.equal(bad.status, 401);
 
-  const adminToken = await login('demo.admin', 'DemoAccess2026!', true);
+  const adminToken = await login('demo.admin', 'DemoAccess2026!', 'KRSXG5CTMVRXEZLU');
   const spToken = await login('demo.sp', 'DemoAccess2026!');
   const shoToken = await login('demo.sho', 'DemoAccess2026!');
   const ioToken = await login('demo.io', 'DemoAccess2026!');
@@ -197,6 +200,50 @@ async function main() {
   const dash = await req('/dashboard/summary', {}, adminToken);
   assert.equal(dash.status, 200);
   assert.ok(dash.json.totalCases >= 7);
+  assert.ok((dash.json.drilldown?.districts?.length || 0) >= 2);
+
+  const dashDrill = await req('/dashboard/summary?district=DIST-01&ps=PS-001', {}, adminToken);
+  assert.equal(dashDrill.status, 200);
+  assert.ok(dashDrill.json.totalCases <= dash.json.totalCases);
+
+  console.log('7. 500-row messy Excel validation benchmark...');
+  const wb500 = xlsx.utils.book_new();
+  const rows500 = Array.from({ length: 500 }, (_, i) => ({
+    'FIR No': `1000100012026${String(200 + i).padStart(5, '0')}`,
+    'District Code': 'DIST-01',
+    PS: 'PS-001',
+    FIR_Year: 2026,
+    FIR_Serial_No: 200 + i,
+    Case_Category: 'FIR',
+    'Date of FIR': i % 2 === 0 ? '15-11-2026' : '2026-11-15',
+    Time_of_FIR: '10:30',
+    Date_Time_Received_at_PS: '2026-11-15T10:15',
+    Type_of_Information: 'Written',
+    Occurrence_Date_From: '2026-11-15',
+    Place_of_Occurrence_Address: `Demo Sector ${i}`,
+    Act_Code: 'BNS',
+    Section_Code: '303',
+    FIR_Contents: `Synthetic bulk row ${i}`,
+    Action_Taken: 'Registered & investigation taken up',
+    IO_Name: 'Inspector Mira Rao',
+    Case_Status: 'Registered',
+    FIR_Read_Over_Confirmed: true,
+    Free_Copy_Given: true,
+  }));
+  xlsx.utils.book_append_sheet(wb500, xlsx.utils.json_to_sheet(rows500), 'FIR Case Registration');
+  const buf500 = xlsx.write(wb500, { type: 'buffer', bookType: 'xlsx' });
+  const fd500 = new FormData();
+  fd500.append('file', new Blob([buf500]), 'bulk-500.xlsx');
+  const up500 = await req('/import/upload', { method: 'POST', body: fd500 }, shoToken);
+  assert.equal(up500.status, 201);
+  const val500 = await req(
+    '/import/validate',
+    { method: 'POST', body: JSON.stringify({ batchId: up500.json.batchId, mapping }) },
+    shoToken
+  );
+  assert.equal(val500.status, 200);
+  assert.equal(val500.json.summary.rowCount, 500);
+  assert.equal(val500.json.summary.validCount, 500);
 
   const rep = await req('/reports/io-performance', {}, adminToken);
   assert.equal(rep.status, 200);

@@ -7,12 +7,21 @@ export interface ValidationIssue {
   message: string;
 }
 
+export interface MasterCache {
+  districts: Set<string>;
+  policeStations: Map<string, string>;
+  acts: Set<string>;
+  sections: Set<string>;
+  existingFirs?: Set<string>;
+}
+
 export interface ValidationOptions {
   recordId?: string;
   checkMaster?: boolean;
   checkCaseRef?: boolean;
   checkDuplicateFir?: boolean;
   batchCaseIds?: Set<string>;
+  masterCache?: MasterCache;
 }
 
 const fields = new Map<string, any[]>((catalog as any[]).map((m) => [slug(m.title), m.fields]));
@@ -458,7 +467,14 @@ export async function validateAsync(
   options: ValidationOptions = {}
 ): Promise<ValidationIssue[]> {
   const problems = validate(module, data);
-  const { recordId, checkMaster = true, checkCaseRef = true, checkDuplicateFir = true, batchCaseIds } = options;
+  const {
+    recordId,
+    checkMaster = true,
+    checkCaseRef = true,
+    checkDuplicateFir = true,
+    batchCaseIds,
+    masterCache,
+  } = options;
 
   // Cross-collection Case reference & date logic
   if (CASE_LINKED_MODULES.has(module) && !isEmpty(data.Case_ID)) {
@@ -517,14 +533,21 @@ export async function validateAsync(
   if (checkMaster) {
     if (!isEmpty(data.Police_Station)) {
       const psCode = String(data.Police_Station).trim();
-      const psMaster = await Master.findOne({ type: 'police-station', code: psCode, isActive: true }).lean();
-      if (!psMaster) {
+      const psParent = masterCache
+        ? masterCache.policeStations.get(psCode)
+        : ((await Master.findOne({ type: 'police-station', code: psCode, isActive: true }).lean()) as any)
+            ?.parentCode ?? (masterCache ? undefined : null);
+      const psExists = masterCache
+        ? masterCache.policeStations.has(psCode)
+        : psParent !== null;
+
+      if (!psExists) {
         problems.push({
           field: 'Police_Station',
           code: 'ERR_INVALID_PS',
           message: `Police Station "${psCode}" is not found in active master data`,
         });
-      } else if (!isEmpty(data.District) && (psMaster as any).parentCode && (psMaster as any).parentCode !== String(data.District).trim()) {
+      } else if (!isEmpty(data.District) && psParent && psParent !== String(data.District).trim()) {
         problems.push({
           field: 'Police_Station',
           code: 'ERR_INVALID_PS',
@@ -535,8 +558,10 @@ export async function validateAsync(
 
     if (!isEmpty(data.District)) {
       const distCode = String(data.District).trim();
-      const distMaster = await Master.findOne({ type: 'district', code: distCode, isActive: true }).lean();
-      if (!distMaster) {
+      const distExists = masterCache
+        ? masterCache.districts.has(distCode)
+        : Boolean(await Master.findOne({ type: 'district', code: distCode, isActive: true }).lean());
+      if (!distExists) {
         problems.push({
           field: 'District',
           code: 'ERR_INVALID_PS',
@@ -549,8 +574,10 @@ export async function validateAsync(
     const pairs = parseActsSections(data[actsField]);
     for (const pair of pairs) {
       if (!pair.Act_Code || !pair.Section_Code) continue;
-      const act = await Master.findOne({ type: 'act', code: pair.Act_Code, isActive: true }).lean();
-      if (!act) {
+      const actExists = masterCache
+        ? masterCache.acts.has(pair.Act_Code)
+        : Boolean(await Master.findOne({ type: 'act', code: pair.Act_Code, isActive: true }).lean());
+      if (!actExists) {
         problems.push({
           field: actsField,
           code: 'ERR_INVALID_SECTION',
@@ -558,13 +585,17 @@ export async function validateAsync(
         });
         continue;
       }
-      const section = await Master.findOne({
-        type: 'section',
-        code: pair.Section_Code,
-        parentCode: pair.Act_Code,
-        isActive: true,
-      }).lean();
-      if (!section) {
+      const secExists = masterCache
+        ? masterCache.sections.has(`${pair.Act_Code}|${pair.Section_Code}`)
+        : Boolean(
+            await Master.findOne({
+              type: 'section',
+              code: pair.Section_Code,
+              parentCode: pair.Act_Code,
+              isActive: true,
+            }).lean()
+          );
+      if (!secExists) {
         problems.push({
           field: actsField,
           code: 'ERR_INVALID_SECTION',
@@ -575,16 +606,28 @@ export async function validateAsync(
   }
 
   // FIR uniqueness within PS + Year
-  if (checkDuplicateFir && module === 'fir-case-registration' && !isEmpty(data.FIR_Number) && !isEmpty(data.Police_Station) && !isEmpty(data.FIR_Year)) {
-    const query: any = {
-      module: 'fir-case-registration',
-      'data.FIR_Number': String(data.FIR_Number).trim(),
-      'data.Police_Station': String(data.Police_Station).trim(),
-      'data.FIR_Year': Number(data.FIR_Year),
-      deletedAt: { $exists: false },
-    };
-    if (recordId) query._id = { $ne: recordId };
-    const dup = await CrimeRecord.exists(query);
+  if (
+    checkDuplicateFir &&
+    module === 'fir-case-registration' &&
+    !isEmpty(data.FIR_Number) &&
+    !isEmpty(data.Police_Station) &&
+    !isEmpty(data.FIR_Year)
+  ) {
+    const firKey = `${String(data.FIR_Number).trim()}|${String(data.Police_Station).trim()}|${Number(data.FIR_Year)}`;
+    let dup = false;
+    if (masterCache?.existingFirs && !recordId) {
+      dup = masterCache.existingFirs.has(firKey);
+    } else {
+      const query: any = {
+        module: 'fir-case-registration',
+        'data.FIR_Number': String(data.FIR_Number).trim(),
+        'data.Police_Station': String(data.Police_Station).trim(),
+        'data.FIR_Year': Number(data.FIR_Year),
+        deletedAt: { $exists: false },
+      };
+      if (recordId) query._id = { $ne: recordId };
+      dup = Boolean(await CrimeRecord.exists(query));
+    }
     if (dup) {
       problems.push({
         field: 'FIR_Number',

@@ -28,13 +28,20 @@ import { api, errorMessage } from '../lib/api';
 const colors = ['#2b8078', '#e1aa62', '#7398b8', '#9a84b8', '#d68070', '#96b17a'];
 
 export default function Dashboard() {
+  const [district, setDistrict] = useState('');
+  const [ps, setPs] = useState('');
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  function fetchSummary() {
+  function fetchSummary(d = district, p = ps) {
     api
-      .get('/dashboard/summary')
+      .get('/dashboard/summary', {
+        params: {
+          district: d || undefined,
+          ps: p || undefined,
+        },
+      })
       .then((r) => {
         setData(r.data);
         setError('');
@@ -43,14 +50,14 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    fetchSummary();
-  }, []);
+    fetchSummary(district, ps);
+  }, [district, ps]);
 
   if (error) {
     return (
       <div className="notice error-notice">
         {error}
-        <button onClick={fetchSummary}>
+        <button onClick={() => fetchSummary()}>
           <RefreshCw size={14} /> Retry
         </button>
       </div>
@@ -127,13 +134,45 @@ export default function Dashboard() {
       <div className="page-heading dashboard-heading">
         <div>
           <div className="eyebrow">
-            {todayLabel} <span className="live-dot" /> LIVE DEMO DATA
+            {todayLabel} <span className="live-dot" /> JURISDICTIONAL ANALYTICS
           </div>
           <h1>Operational Overview</h1>
-          <p>Crime statistics, investigation pipeline, and property recovery within your jurisdiction.</p>
+          <p>Drill down by District and Police Station across your authorized scope.</p>
         </div>
-        <div className="dashboard-range">
-          <span className="live-dot" /> Reporting year <b>{new Date().getFullYear()}</b>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {(data.drilldown?.districts?.length || 0) > 1 && (
+            <label className="filter-select">
+              <select
+                value={district}
+                onChange={(e) => {
+                  setDistrict(e.target.value);
+                  setPs('');
+                }}
+              >
+                <option value="">All Districts</option>
+                {data.drilldown.districts.map((d: string) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {(data.drilldown?.policeStations?.length || 0) > 1 && (
+            <label className="filter-select">
+              <select value={ps} onChange={(e) => setPs(e.target.value)}>
+                <option value="">All Police Stations</option>
+                {data.drilldown.policeStations.map((p: string) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="dashboard-range">
+            <span className="live-dot" /> Year <b>{new Date().getFullYear()}</b>
+          </div>
         </div>
       </div>
 
@@ -318,7 +357,16 @@ export default function Dashboard() {
                   tick={{ fill: '#788891', fontSize: 11 }}
                 />
                 <Tooltip />
-                <Bar dataKey="cases" fill="#7398b8" radius={[0, 4, 4, 0]} barSize={16} />
+                <Bar
+                  dataKey="cases"
+                  fill="#7398b8"
+                  radius={[0, 4, 4, 0]}
+                  barSize={16}
+                  style={{ cursor: 'pointer' }}
+                  onClick={(entry: any) => {
+                    if (entry?.name) navigate(`/cases?ps=${encodeURIComponent(entry.name)}`);
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
             <ResponsiveContainer width="100%" height="100%">

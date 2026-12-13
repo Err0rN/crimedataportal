@@ -9,6 +9,7 @@ import {
   requireAuth,
 } from '../middleware/auth.js';
 import { audit } from '../services/audit.js';
+import { blindIndex, decryptRecordPII, encryptRecordPII } from '../services/crypto.js';
 import { allModules, soundex, validateAsync } from '../services/validation.js';
 
 const router = Router();
@@ -71,6 +72,7 @@ export function buildRecordFilter(user: any, module: string, query: any) {
   if (query.search) {
     const q = String(query.search).trim();
     const re = new RegExp(escapeRegex(q), 'i');
+    const qHash = blindIndex(q);
     andClauses.push({
       $or: [
         { _id: re },
@@ -80,6 +82,8 @@ export function buildRecordFilter(user: any, module: string, query: any) {
         { 'data.Father_Husband_Name': re },
         { 'data.Mobile_Number': re },
         { 'data.Aadhaar_Number': re },
+        { 'data._Aadhaar_Number_hash': qHash },
+        { 'data._PAN_Number_hash': qHash },
         { 'data.FIR_Contents': re },
         { 'data.Place_of_Occurrence_Address': re },
         { 'data.History_Sheet_No': re },
@@ -155,6 +159,7 @@ router.get('/search/global', async (req: AuthRequest, res, next) => {
     if (!q) return res.json({ items: [] });
 
     const re = new RegExp(escapeRegex(q), 'i');
+    const qHash = blindIndex(q);
     const filter: any = {
       deletedAt: { $exists: false },
       ...buildScopeFilter(req.user),
@@ -165,6 +170,8 @@ router.get('/search/global', async (req: AuthRequest, res, next) => {
         { 'data.Name_with_Aliases': re },
         { 'data.Mobile_Number': re },
         { 'data.Aadhaar_Number': re },
+        { 'data._Aadhaar_Number_hash': qHash },
+        { 'data._PAN_Number_hash': qHash },
         { 'data.FIR_Contents': re },
         { 'data.Property_Description': re },
         { 'data.History_Sheet_No': re },
@@ -210,7 +217,7 @@ router.get('/search/global', async (req: AuthRequest, res, next) => {
       items: items
         .filter((i) => canRead(req.user, i))
         .map((i: any) => ({
-          ...i,
+          ...decryptRecordPII(i),
           moduleTitle: titles.get(i.module) || i.module,
         })),
     });
@@ -257,7 +264,7 @@ router.get('/records/:module', async (req: AuthRequest, res, next) => {
       }
     }
 
-    res.json({ items: finalItems, total, page, limit });
+    res.json({ items: finalItems.map(decryptRecordPII), total, page, limit });
   } catch (e) {
     next(e);
   }
@@ -275,7 +282,7 @@ router.get('/records/:module/:id', async (req: AuthRequest, res, next) => {
       await logAccessDenied(req, String(req.params.module), 'Record outside user jurisdiction');
       return res.status(403).json({ error: 'Record outside your assigned jurisdiction' });
     }
-    res.json({ item });
+    res.json({ item: decryptRecordPII(item) });
   } catch (e) {
     next(e);
   }
@@ -357,9 +364,10 @@ router.post('/records/:module', async (req: AuthRequest, res, next) => {
     if (problems.length) return res.status(422).json({ errors: problems });
 
     const j = await resolveJurisdiction(req, data, req.body.jurisdiction);
+    const storedData = encryptRecordPII(data);
     const item = await CrimeRecord.create({
       module,
-      data,
+      data: storedData,
       jurisdiction: j,
       createdBy: req.user._id,
       updatedBy: req.user._id,
@@ -371,6 +379,7 @@ router.post('/records/:module', async (req: AuthRequest, res, next) => {
       await item.save();
     }
 
+    const plainItem = decryptRecordPII(item.toObject());
     await audit({
       userId: req.user._id,
       username: req.user.username,
@@ -378,10 +387,10 @@ router.post('/records/:module', async (req: AuthRequest, res, next) => {
       action: 'CREATE',
       module,
       recordId: String(item._id),
-      details: { after: item.toObject() },
+      details: { after: plainItem },
       ipAddress: req.ip,
     });
-    res.status(201).json({ item });
+    res.status(201).json({ item: plainItem });
   } catch (e) {
     next(e);
   }
@@ -405,7 +414,7 @@ router.put('/records/:module/:id', async (req: AuthRequest, res, next) => {
       return res.status(403).json({ error: 'Your role cannot update records' });
     }
 
-    const existingData = (old.data as any)?.toObject?.() || old.data || {};
+    const existingData = decryptRecordPII(old.toObject()).data || {};
     const merged = { ...existingData, ...(req.body.data || {}) };
     const data = await enrichRecordData(module, merged, req.user.username, false);
 
@@ -417,13 +426,14 @@ router.put('/records/:module/:id', async (req: AuthRequest, res, next) => {
     });
     if (problems.length) return res.status(422).json({ errors: problems });
 
-    const before = old.toObject();
-    old.data = data;
+    const before = decryptRecordPII(old.toObject());
+    old.data = encryptRecordPII(data);
     old.jurisdiction = await resolveJurisdiction(req, data, req.body.jurisdiction || old.jurisdiction);
     old.updatedBy = req.user._id;
     old.markModified('data');
     await old.save();
 
+    const after = decryptRecordPII(old.toObject());
     await audit({
       userId: req.user._id,
       username: req.user.username,
@@ -431,10 +441,10 @@ router.put('/records/:module/:id', async (req: AuthRequest, res, next) => {
       action: 'UPDATE',
       module,
       recordId: String(old._id),
-      details: { before, after: old.toObject() },
+      details: { before, after },
       ipAddress: req.ip,
     });
-    res.json({ item: old });
+    res.json({ item: after });
   } catch (e) {
     next(e);
   }
@@ -529,7 +539,7 @@ router.get('/cases/:caseId/:childModule', async (req: AuthRequest, res, next) =>
       ...buildScopeFilter(req.user),
     };
     const items = await CrimeRecord.find(filter).sort({ createdAt: 1 }).lean();
-    const visible = items.filter((i) => canRead(req.user, i));
+    const visible = items.filter((i) => canRead(req.user, i)).map(decryptRecordPII);
     res.json({ items: visible, total: visible.length });
   } catch (e) {
     next(e);

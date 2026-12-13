@@ -13,7 +13,8 @@ import {
   requireAuth,
 } from '../middleware/auth.js';
 import { audit } from '../services/audit.js';
-import { definitions, slug, validateAsync } from '../services/validation.js';
+import { decryptRecordPII, encryptRecordPII } from '../services/crypto.js';
+import { definitions, MasterCache, slug, validateAsync } from '../services/validation.js';
 import { buildRecordFilter } from './records.js';
 
 const router = Router();
@@ -26,9 +27,54 @@ const upload = multer({
 
 const MAX_ROWS_PER_SHEET = Number(process.env.IMPORT_MAX_ROWS) || 50_000;
 
+const HEADER_ALIASES: Record<string, string> = {
+  fir_no: 'FIR_Number',
+  fir_number: 'FIR_Number',
+  district_code: 'District',
+  ps_code: 'Police_Station',
+  ps: 'Police_Station',
+  fir_date: 'Date_of_FIR',
+  date_of_fir: 'Date_of_FIR',
+  fir_time: 'Time_of_FIR',
+  occurrence_date: 'Occurrence_Date_From',
+  place_of_occurrence: 'Place_of_Occurrence_Address',
+  complainant_name: 'Name',
+  complainant_mobile: 'Mobile_Number',
+  property_value: 'Total_Property_Value',
+};
+
+function normalizeDateString(raw: string): string {
+  const s = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return s;
+}
+
+function expandMergedCells(ws: xlsx.WorkSheet) {
+  const merges = ws['!merges'] || [];
+  for (const m of merges) {
+    const topLeft = ws[xlsx.utils.encode_cell({ r: m.s.r, c: m.s.c })];
+    if (!topLeft) continue;
+    for (let r = m.s.r; r <= m.e.r; r++) {
+      for (let c = m.s.c; c <= m.e.c; c++) {
+        const addr = xlsx.utils.encode_cell({ r, c });
+        if (!ws[addr]) ws[addr] = { ...topLeft };
+      }
+    }
+  }
+}
+
 function coerceFieldValue(fieldDef: any, val: any): any {
   if (val instanceof Date) return val.toISOString().slice(0, 10);
   if (val === undefined || val === null || val === '') return '';
+  if (fieldDef?.type === 'date' && typeof val === 'string') {
+    return normalizeDateString(val);
+  }
   if (fieldDef?.type === 'boolean') {
     if (typeof val === 'boolean') return val;
     const s = String(val).trim().toLowerCase();
@@ -112,7 +158,9 @@ router.post('/import/upload', upload.single('file'), async (req: AuthRequest, re
 
     const wb = xlsx.read(req.file.buffer, { type: 'buffer', cellDates: true });
     const sheets = wb.SheetNames.map((name) => {
-      const rows = xlsx.utils.sheet_to_json<Record<string, any>>(wb.Sheets[name], { defval: '' });
+      const ws = wb.Sheets[name];
+      expandMergedCells(ws);
+      const rows = xlsx.utils.sheet_to_json<Record<string, any>>(ws, { defval: '' });
       if (rows.length > MAX_ROWS_PER_SHEET) {
         throw Object.assign(
           new Error(`Sheet "${name}" exceeds max ${MAX_ROWS_PER_SHEET} rows`),
@@ -187,6 +235,44 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
 
     const userJurisdiction = req.user.jurisdiction || {};
 
+    const [activeMasters, existingFirDocs] = await Promise.all([
+      Master.find({
+        type: { $in: ['district', 'police-station', 'act', 'section'] },
+        isActive: true,
+      })
+        .select('type code parentCode')
+        .lean(),
+      CrimeRecord.find({
+        module: 'fir-case-registration',
+        deletedAt: { $exists: false },
+      })
+        .select('data.FIR_Number data.Police_Station data.FIR_Year')
+        .lean(),
+    ]);
+
+    const masterCache: MasterCache = {
+      districts: new Set(
+        activeMasters.filter((m: any) => m.type === 'district').map((m: any) => m.code)
+      ),
+      policeStations: new Map(
+        activeMasters
+          .filter((m: any) => m.type === 'police-station')
+          .map((m: any) => [m.code, m.parentCode || ''])
+      ),
+      acts: new Set(activeMasters.filter((m: any) => m.type === 'act').map((m: any) => m.code)),
+      sections: new Set(
+        activeMasters
+          .filter((m: any) => m.type === 'section')
+          .map((m: any) => `${m.parentCode || ''}|${m.code}`)
+      ),
+      existingFirs: new Set(
+        existingFirDocs.map(
+          (d: any) =>
+            `${String(d.data?.FIR_Number || '').trim()}|${String(d.data?.Police_Station || '').trim()}|${Number(d.data?.FIR_Year)}`
+        )
+      ),
+    };
+
     for (const sheet of rawSheets as any[]) {
       const module = slug(mappings[sheet.name] || '');
       if (!module || !definitions(module).length) {
@@ -209,9 +295,11 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
         const data: Record<string, any> = {};
 
         for (const [excelHeader, value] of Object.entries(raw)) {
+          const cleanH = String(excelHeader).replace(/^\uFEFF/, '').trim().replace(/\s+/g, '_').toLowerCase();
           const mappedKey =
             sheetColMap[excelHeader] ||
-            defByKey.get(String(excelHeader).trim().replace(/\s+/g, '_').toLowerCase())?.key ||
+            defByKey.get(cleanH)?.key ||
+            HEADER_ALIASES[cleanH] ||
             String(excelHeader).trim().replace(/\s+/g, '_');
           if (!mappedKey || mappedKey === '__skip__') continue;
           const def = defByKey.get(mappedKey.toLowerCase());
@@ -239,6 +327,7 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
           checkCaseRef: true,
           checkDuplicateFir: true,
           batchCaseIds,
+          masterCache,
         });
 
         // Jurisdiction enforcement for PS / District scoped roles
@@ -428,7 +517,7 @@ router.post('/import/commit', async (req: AuthRequest, res, next) => {
           deletedAt: { $exists: false },
         });
         if (existing) {
-          existing.data = { ...existing.data, ...r.data };
+          existing.data = encryptRecordPII({ ...decryptRecordPII(existing.toObject()).data, ...r.data });
           existing.updatedBy = req.user._id;
           existing.markModified('data');
           await existing.save();
@@ -437,7 +526,7 @@ router.post('/import/commit', async (req: AuthRequest, res, next) => {
         }
       }
 
-      const docData = { ...r.data };
+      const docData = encryptRecordPII({ ...r.data });
       const customId =
         r.module === 'fir-case-registration' && docData.Case_ID
           ? String(docData.Case_ID).trim()
@@ -566,7 +655,8 @@ router.get('/export/:module', async (req: AuthRequest, res, next) => {
 
     const allowUnmasked = canUnmaskPII(req.user);
 
-    const rows = authorized.map((d: any) => {
+    const rows = authorized.map((rawDoc: any) => {
+      const d = decryptRecordPII(rawDoc);
       const data = { ...(d.data || {}) };
       if (!allowUnmasked) {
         for (const key of Object.keys(data)) {

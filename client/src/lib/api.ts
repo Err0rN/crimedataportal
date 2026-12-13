@@ -1,5 +1,15 @@
 import axios from 'axios';
 
+let inMemoryAccessToken: string | null = null;
+
+export function setAccessToken(token: string | null) {
+  inMemoryAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
+
 export const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
@@ -8,12 +18,29 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('casebook-token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (inMemoryAccessToken) {
+    config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  }
   return config;
 });
 
 let refreshing: Promise<string> | null = null;
+
+export async function refreshSessionToken(): Promise<string> {
+  if (!refreshing) {
+    refreshing = api
+      .post('/auth/refresh')
+      .then((res) => {
+        const nextToken = res.data.accessToken;
+        setAccessToken(nextToken);
+        return nextToken;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
 
 api.interceptors.response.use(
   (r) => r,
@@ -26,23 +53,11 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !isAuthEndpoint && !original?._retry) {
       original._retry = true;
       try {
-        if (!refreshing) {
-          refreshing = api
-            .post('/auth/refresh')
-            .then((res) => {
-              const nextToken = res.data.accessToken;
-              localStorage.setItem('casebook-token', nextToken);
-              return nextToken;
-            })
-            .finally(() => {
-              refreshing = null;
-            });
-        }
-        const token = await refreshing;
+        const token = await refreshSessionToken();
         original.headers.Authorization = `Bearer ${token}`;
         return api(original);
       } catch {
-        localStorage.removeItem('casebook-token');
+        setAccessToken(null);
         if (!location.pathname.startsWith('/login')) {
           location.href = '/login';
         }

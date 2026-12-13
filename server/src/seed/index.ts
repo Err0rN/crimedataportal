@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { AuditLog, Master, Record as CrimeRecord, Role, User } from '../models/index.js';
 import { audit } from '../services/audit.js';
+import { encryptRecordPII } from '../services/crypto.js';
 
 const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/crime_portal_demo';
 
@@ -165,6 +166,9 @@ async function seed() {
     ['demo.audit', 'AUDITOR', { state: 'DEMO-01' }, false],
   ];
 
+  const adminTotp = process.env.SEED_ADMIN_TOTP_SECRET || 'KRSXG5CTMVRXEZLU';
+  const stateTotp = process.env.SEED_STATE_TOTP_SECRET || 'MFRGGZDFMZTWQ2LK';
+
   const hash = await bcrypt.hash('DemoAccess2026!', 12);
   await User.insertMany(
     roles.map(([username, role, jurisdiction, mfaEnabled]) => ({
@@ -173,6 +177,12 @@ async function seed() {
       role,
       jurisdiction,
       mfaEnabled,
+      mfaSecret:
+        username === 'demo.admin'
+          ? adminTotp
+          : username === 'demo.state'
+          ? stateTotp
+          : undefined,
       isActive: true,
     }))
   );
@@ -705,7 +715,9 @@ async function seed() {
     },
   ];
 
-  await CrimeRecord.insertMany(docs);
+  await CrimeRecord.insertMany(
+    docs.map((d) => ({ ...d, data: encryptRecordPII(d.data) }))
+  );
   await audit({
     username: 'system',
     role: 'SUPER_ADMIN',

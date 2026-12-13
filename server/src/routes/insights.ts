@@ -16,12 +16,46 @@ router.use(requireAuth);
 router.get('/dashboard/summary', async (req: AuthRequest, res, next) => {
   try {
     const scope = buildScopeFilter(req.user);
+    const drillFilter: Record<string, any> = {};
+    if (req.query.district) drillFilter['jurisdiction.district'] = String(req.query.district);
+    if (req.query.ps) drillFilter['jurisdiction.ps'] = String(req.query.ps);
+
     const all = await CrimeRecord.find({
       module: 'fir-case-registration',
       deletedAt: { $exists: false },
       ...scope,
+      ...drillFilter,
     }).lean();
     const cases = all.filter((r) => canRead(req.user, r));
+
+    const allInScopeCases = await CrimeRecord.find({
+      module: 'fir-case-registration',
+      deletedAt: { $exists: false },
+      ...scope,
+    })
+      .select('jurisdiction data.District data.Police_Station')
+      .lean();
+    const availableDistricts = Array.from(
+      new Set(
+        allInScopeCases
+          .filter((r) => canRead(req.user, r))
+          .map((r: any) => r.data?.District || r.jurisdiction?.district)
+          .filter(Boolean)
+      )
+    ).sort();
+    const availableStations = Array.from(
+      new Set(
+        allInScopeCases
+          .filter((r) => canRead(req.user, r))
+          .filter(
+            (r: any) =>
+              !req.query.district ||
+              (r.data?.District || r.jurisdiction?.district) === String(req.query.district)
+          )
+          .map((r: any) => r.data?.Police_Station || r.jurisdiction?.ps)
+          .filter(Boolean)
+      )
+    ).sort();
 
     const now = new Date();
     const year = now.getFullYear();
@@ -78,6 +112,7 @@ router.get('/dashboard/summary', async (req: AuthRequest, res, next) => {
       },
       deletedAt: { $exists: false },
       ...scope,
+      ...drillFilter,
     }).lean();
     const visible = related.filter((r) => canRead(req.user, r));
 
@@ -136,6 +171,10 @@ router.get('/dashboard/summary', async (req: AuthRequest, res, next) => {
         recoveryRate,
       },
       pending,
+      drilldown: {
+        districts: availableDistricts,
+        policeStations: availableStations,
+      },
     });
   } catch (e) {
     next(e);

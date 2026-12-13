@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -54,6 +54,7 @@ export default function RecordsPage({
   onOpenGlobalSearch?: () => void;
 }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const meta = (catalog as any[]).find((x) => slug(x.title) === module);
   const fields = (meta?.fields || []) as FieldDef[];
   const caseModule = module === 'fir-case-registration';
@@ -62,10 +63,10 @@ export default function RecordsPage({
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [phonetic, setPhonetic] = useState(false);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(searchParams.get('status') || '');
   const [registerType, setRegisterType] = useState('');
-  const [districtFilter, setDistrictFilter] = useState('');
-  const [psFilter, setPsFilter] = useState('');
+  const [districtFilter, setDistrictFilter] = useState(searchParams.get('district') || '');
+  const [psFilter, setPsFilter] = useState(searchParams.get('ps') || '');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [showQB, setShowQB] = useState(false);

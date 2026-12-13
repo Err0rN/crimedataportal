@@ -4,14 +4,21 @@ import jwt from 'jsonwebtoken';
 import { rateLimit } from 'express-rate-limit';
 import { User, Role } from '../models/index.js';
 import { audit } from '../services/audit.js';
+import {
+  buildOtpAuthUri,
+  generateTotpSecret,
+  verifyTotpCode,
+} from '../services/crypto.js';
 import { requireAuth, signToken, logAccessDenied, AuthRequest } from '../middleware/auth.js';
 
 const router = Router();
 const authLimit = rateLimit({
   windowMs: 60_000,
-  max: 20,
+  max: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
+  message: { error: 'Too many failed authentication attempts. Try again in 1 minute.' },
 });
 const secret = () => process.env.JWT_SECRET || 'local-prototype-secret-change-me-please';
 
@@ -55,11 +62,15 @@ router.post('/login', authLimit, async (req, res, next) => {
     }
     if (user.mfaEnabled) {
       const challenge = jwt.sign(
-        { sub: user._id.toString(), purpose: 'demo-mfa' },
+        { sub: user._id.toString(), purpose: 'mfa-totp' },
         secret(),
         { expiresIn: '5m' }
       );
-      return res.json({ mfaRequired: true, challenge });
+      return res.json({
+        mfaRequired: true,
+        challenge,
+        totpConfigured: Boolean(user.mfaSecret),
+      });
     }
     user.lastLogin = new Date();
     await user.save();
@@ -82,21 +93,31 @@ router.post('/login', authLimit, async (req, res, next) => {
 
 router.post('/mfa', authLimit, async (req, res, next) => {
   try {
-    if (String(req.body.code) !== '246810') {
-      await audit({
-        action: 'LOGIN_FAILED',
-        module: 'auth',
-        ipAddress: req.ip,
-        details: { reason: 'Invalid MFA code' },
-      });
-      return res.status(401).json({ error: 'Demo verification code is 246810' });
-    }
     const p = jwt.verify(String(req.body.challenge || ''), secret()) as any;
-    if (p.purpose !== 'demo-mfa') {
+    if (!['mfa-totp', 'demo-mfa'].includes(p.purpose)) {
       return res.status(401).json({ error: 'Verification challenge expired' });
     }
     const user = await User.findById(p.sub);
     if (!user?.isActive) return res.status(401).json({ error: 'Account inactive' });
+
+    const code = String(req.body.code || '').trim();
+    const allowDemoMfa = process.env.ALLOW_DEMO_MFA === 'true';
+    const totpValid = user.mfaSecret ? verifyTotpCode(user.mfaSecret, code) : false;
+    const demoValid = !user.mfaSecret && allowDemoMfa && code === '246810';
+
+    if (!totpValid && !demoValid) {
+      await audit({
+        userId: user._id,
+        username: user.username,
+        role: user.role,
+        action: 'LOGIN_FAILED',
+        module: 'auth',
+        ipAddress: req.ip,
+        details: { reason: 'Invalid TOTP MFA code' },
+      });
+      return res.status(401).json({ error: 'Invalid authenticator verification code' });
+    }
+
     user.lastLogin = new Date();
     await user.save();
     const accessToken = signToken(user);
@@ -110,6 +131,43 @@ router.post('/mfa', authLimit, async (req, res, next) => {
       ipAddress: req.ip,
     });
     res.json({ accessToken, user: publicUser(user) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/mfa/setup', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const totpSecret = generateTotpSecret();
+    req.user.mfaSecret = totpSecret;
+    await req.user.save();
+    res.json({
+      secret: totpSecret,
+      otpauthUri: buildOtpAuthUri(req.user.username, totpSecret),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/mfa/confirm', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const code = String(req.body.code || '').trim();
+    if (!req.user.mfaSecret || !verifyTotpCode(req.user.mfaSecret, code)) {
+      return res.status(400).json({ error: 'Verification code does not match authenticator secret' });
+    }
+    req.user.mfaEnabled = true;
+    await req.user.save();
+    await audit({
+      userId: req.user._id,
+      username: req.user.username,
+      role: req.user.role,
+      action: 'MFA_ENROLLED',
+      module: 'auth',
+      recordId: String(req.user._id),
+      ipAddress: req.ip,
+    });
+    res.json({ ok: true, user: publicUser(req.user) });
   } catch (e) {
     next(e);
   }
@@ -204,6 +262,7 @@ router.post('/users', requireAuth, async (req: AuthRequest, res, next) => {
       role,
       jurisdiction,
       mfaEnabled,
+      mfaSecret: mfaEnabled ? generateTotpSecret() : undefined,
     });
     await audit({
       userId: req.user._id,
@@ -232,7 +291,12 @@ router.put('/users/:id', requireAuth, async (req: AuthRequest, res, next) => {
     const before = publicUser(existing);
     if (req.body.role) existing.role = req.body.role;
     if (req.body.jurisdiction) existing.jurisdiction = req.body.jurisdiction;
-    if (typeof req.body.mfaEnabled === 'boolean') existing.mfaEnabled = req.body.mfaEnabled;
+    if (typeof req.body.mfaEnabled === 'boolean') {
+      existing.mfaEnabled = req.body.mfaEnabled;
+      if (req.body.mfaEnabled && !existing.mfaSecret) {
+        existing.mfaSecret = generateTotpSecret();
+      }
+    }
     if (typeof req.body.isActive === 'boolean') existing.isActive = req.body.isActive;
     if (req.body.password) {
       if (!isStrongPassword(String(req.body.password))) {
@@ -265,7 +329,7 @@ router.get('/users', requireAuth, async (req: AuthRequest, res) => {
     await logAccessDenied(req, 'users', 'Super Admin role required to list users');
     return res.status(403).json({ error: 'Super Admin role required' });
   }
-  const users = await User.find().select('-passwordHash').sort('username');
+  const users = await User.find().select('-passwordHash -mfaSecret').sort('username');
   res.json({ items: users });
 });
 
@@ -276,6 +340,7 @@ function publicUser(u: any) {
     role: u.role,
     jurisdiction: u.jurisdiction,
     mfaEnabled: u.mfaEnabled,
+    totpConfigured: Boolean(u.mfaSecret),
     isActive: u.isActive,
     lastLogin: u.lastLogin,
   };

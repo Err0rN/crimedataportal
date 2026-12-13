@@ -16,8 +16,17 @@ import insights from './routes/insights.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
-// Required behind Render's TLS reverse proxy for rate-limiting, req.ip, and req.secure
 app.set('trust proxy', 1);
+
+const allowedOrigins = new Set(
+  [
+    ...(process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.trim()] : []),
+  ]
+);
 
 app.use(
   helmet({
@@ -29,25 +38,17 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:'],
-        connectSrc: ["'self'", process.env.CLIENT_ORIGIN || 'http://localhost:5173'],
+        connectSrc: ["'self'", ...allowedOrigins],
       },
     },
   })
 );
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean);
-
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) {
-        return cb(null, true);
-      }
-      return cb(null, true);
+      if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+      return cb(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   })
@@ -56,7 +57,6 @@ app.use(
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 
-// Basic NoSQL injection sanitization for body keys starting with $
 function sanitizeObject(obj: unknown): unknown {
   if (Array.isArray(obj)) return obj.map(sanitizeObject);
   if (obj && typeof obj === 'object') {
@@ -78,14 +78,17 @@ app.use((req, _res, next) => {
 });
 
 app.get('/api/v1/health', (_req, res) =>
-  res.json({ ok: true, name: 'Casebook Standalone Criminal Data Portal API' })
+  res.json({
+    ok: mongoose.connection.readyState === 1,
+    dbState: mongoose.connection.readyState,
+    name: 'Casebook Standalone Criminal Data Portal API',
+  })
 );
 app.use('/api/v1/auth', auth);
 app.use('/api/v1', records);
 app.use('/api/v1', files);
 app.use('/api/v1', insights);
 
-// Serve built React frontend in production (single-origin Render deployment)
 const clientDistCandidates = [
   path.resolve(__dirname, '../../client/dist'),
   path.resolve(process.cwd(), 'client/dist'),
@@ -106,12 +109,23 @@ if (clientDist) {
 app.use(errors);
 
 const port = Number(process.env.PORT) || 4000;
-mongoose
-  .connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/crime_portal_demo')
-  .then(() => {
-    app.listen(port, '0.0.0.0', () => console.log(`Casebook API listening on :${port}`));
-  })
-  .catch((err) => {
-    console.error('MongoDB connection failed:', err.message);
-    process.exit(1);
-  });
+const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/crime_portal_demo';
+
+async function connectWithRetry(attempt = 1): Promise<void> {
+  try {
+    await mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 10_000,
+      maxPoolSize: 20,
+    });
+    console.log('MongoDB connected');
+  } catch (err: any) {
+    const delay = Math.min(30_000, 1000 * 2 ** (attempt - 1));
+    console.error(`MongoDB connection attempt ${attempt} failed (${err.message}); retrying in ${delay}ms`);
+    await new Promise((r) => setTimeout(r, delay));
+    return connectWithRetry(attempt + 1);
+  }
+}
+
+connectWithRetry().then(() => {
+  app.listen(port, '0.0.0.0', () => console.log(`Casebook API listening on :${port}`));
+});

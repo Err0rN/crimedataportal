@@ -29,6 +29,7 @@ const userSchema = new Schema(
       assignedCases: [String],
     },
     mfaEnabled: { type: Boolean, default: false },
+    mfaSecret: { type: String },
     isActive: { type: Boolean, default: true },
     lastLogin: Date,
   },

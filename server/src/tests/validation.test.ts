@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { soundex, validate } from '../services/validation.js';
 import { computeAuditHash } from '../services/audit.js';
+import {
+  decryptField,
+  decryptRecordPII,
+  encryptField,
+  encryptRecordPII,
+  generateTotpCode,
+  generateTotpSecret,
+  verifyTotpCode,
+} from '../services/crypto.js';
 
 test('FIR validation enforces 18-digit format, year match, date ordering, and conditional delay reason', () => {
   const validCase = {
@@ -98,4 +107,27 @@ test('Audit hash computation is canonical regardless of omitted optional keys', 
     timestamp: ts.toISOString(),
   });
   assert.equal(h1, h2);
+});
+
+test('AES-256-GCM field encryption encrypts Aadhaar/PAN with blind index and round-trips cleanly', () => {
+  const cipher = encryptField('451288901234');
+  assert.ok(cipher.startsWith('enc:v1:'));
+  assert.notEqual(cipher, '451288901234');
+  assert.equal(decryptField(cipher), '451288901234');
+
+  const encData = encryptRecordPII({ Name: 'Aarav', Aadhaar_Number: '451288901234' });
+  assert.ok(encData._Aadhaar_Number_hash);
+  assert.ok(String(encData.Aadhaar_Number).startsWith('enc:v1:'));
+
+  const dec = decryptRecordPII({ _id: '1', data: encData });
+  assert.equal(dec.data.Aadhaar_Number, '451288901234');
+  assert.equal(dec.data._Aadhaar_Number_hash, undefined);
+});
+
+test('RFC 6238 TOTP generates and verifies valid 6-digit authenticator codes', () => {
+  const secret = generateTotpSecret();
+  const code = generateTotpCode(secret);
+  assert.match(code, /^\d{6}$/);
+  assert.equal(verifyTotpCode(secret, code), true);
+  assert.equal(verifyTotpCode(secret, '000000' === code ? '111111' : '000000'), false);
 });

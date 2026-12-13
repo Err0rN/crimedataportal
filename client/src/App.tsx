@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
   ChevronDown,
   Database,
@@ -13,12 +12,14 @@ import {
   LogOut,
   Menu,
   Search,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Users,
   X,
 } from 'lucide-react';
 import catalog from './lib/catalog.json';
-import { api, errorMessage, slug } from './lib/api';
+import { api, errorMessage, refreshSessionToken, setAccessToken, slug } from './lib/api';
 import Dashboard from './pages/Dashboard';
 import RecordsPage from './pages/RecordsPage';
 import CaseDetailPage from './pages/CaseDetailPage';
@@ -52,18 +53,18 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [pwModal, setPwModal] = useState(false);
+  const [mfaModal, setMfaModal] = useState(false);
   const loc = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!localStorage.getItem('casebook-token')) {
-      setLoading(false);
-      return;
-    }
-    api
-      .get('/auth/me')
+    refreshSessionToken()
+      .then(() => api.get('/auth/me'))
       .then((r) => setUser(r.data.user))
-      .catch(() => setUser(null))
+      .catch(() => {
+        setAccessToken(null);
+        setUser(null);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -108,7 +109,7 @@ export default function App() {
     } catch {
       // ignore
     }
-    localStorage.removeItem('casebook-token');
+    setAccessToken(null);
     setUser(null);
     navigate('/login');
   }
@@ -202,8 +203,8 @@ export default function App() {
         <div className="demo-chip">
           <span className="live-dot" />
           <div>
-            <b>Local demo</b>
-            <small>Synthetic records only</small>
+            <b>Standalone Node</b>
+            <small>No external police sync</small>
           </div>
         </div>
         <button className="profile-row" onClick={logout} title="Sign out">
@@ -252,8 +253,15 @@ export default function App() {
               <kbd>⌘ K</kbd>
             </button>
             <span className="environment">
-              <span className="live-dot" /> DEMO ENVIRONMENT
+              <span className="live-dot" /> STANDALONE PORTAL
             </span>
+            <button
+              className="icon-btn"
+              title="Authenticator MFA Setup"
+              onClick={() => setMfaModal(true)}
+            >
+              <Smartphone size={16} />
+            </button>
             <button
               className="icon-btn"
               title="Change password"
@@ -295,6 +303,7 @@ export default function App() {
       </main>
       <GlobalSearchModal open={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
       {pwModal && <ChangePasswordModal onClose={() => setPwModal(false)} />}
+      {mfaModal && <MfaSetupModal user={user} onUpdated={setUser} onClose={() => setMfaModal(false)} />}
     </div>
   );
 
@@ -322,10 +331,10 @@ export default function App() {
 }
 
 function Login({ onLogin }: { onLogin: (u: User) => void }) {
-  const [username, setUsername] = useState('demo.admin');
-  const [password, setPassword] = useState('DemoAccess2026!');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [challenge, setChallenge] = useState('');
-  const [code, setCode] = useState('246810');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -340,11 +349,11 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
           setChallenge(r.data.challenge);
           return;
         }
-        localStorage.setItem('casebook-token', r.data.accessToken);
+        setAccessToken(r.data.accessToken);
         onLogin(r.data.user);
       } else {
         const r = await api.post('/auth/mfa', { challenge, code });
-        localStorage.setItem('casebook-token', r.data.accessToken);
+        setAccessToken(r.data.accessToken);
         onLogin(r.data.user);
       }
     } catch (err) {
@@ -362,18 +371,18 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
             <ShieldCheck size={19} />
           </span>
           <b>Casebook</b>
-          <span>LOCAL DEMO</span>
+          <span>STANDALONE CDMP</span>
         </div>
         <div className="visual-content">
-          <span className="eyebrow">STANDALONE CRIMINAL DATA PORTAL</span>
+          <span className="eyebrow">STANDALONE CRIMINAL DATA MAINTENANCE PORTAL</span>
           <h1>
             Clear records.
             <br />
             <em>Connected context.</em>
           </h1>
           <p>
-            A secure workspace for case records, station registers, Excel import/export, and
-            operational reporting.
+            Role-based criminal record maintenance, Excel bulk import/export, jurisdictional
+            dashboards, and immutable hash-chained audit logging.
           </p>
           <div className="visual-stats">
             <span>
@@ -383,18 +392,18 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
             <i />
             <span>
               <b>09</b>
-              <small>Demo roles</small>
+              <small>RBAC roles</small>
             </span>
             <i />
             <span>
-              <b>100%</b>
-              <small>Synthetic data</small>
+              <b>AES-256</b>
+              <small>PII encryption</small>
             </span>
           </div>
         </div>
         <div className="visual-footer">
-          <span>CASEBOOK • TRAINING ENVIRONMENT</span>
-          <span>v3.0</span>
+          <span>CASEBOOK • STANDALONE PORTAL</span>
+          <span>SRS v3.0</span>
         </div>
       </div>
       <div className="login-form-side">
@@ -402,40 +411,47 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
           <div className="login-mobile-icon">
             <ShieldCheck />
           </div>
-          <div className="eyebrow">WELCOME BACK</div>
-          <h2>{challenge ? 'Verify demo access' : 'Sign in to Casebook'}</h2>
+          <div className="eyebrow">AUTHORIZED ACCESS</div>
+          <h2>{challenge ? 'Two-Factor Verification' : 'Sign in to Casebook'}</h2>
           <p>
             {challenge
-              ? 'Enter the six-digit demo verification code.'
-              : 'Use a seeded account to explore the local prototype.'}
+              ? 'Enter the 6-digit TOTP code from your authenticator app.'
+              : 'Enter your assigned officer credentials to continue.'}
           </p>
           {!challenge ? (
             <>
               <label className="field">
                 <span>Username</span>
                 <input
+                  required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
+                  placeholder="Enter username"
                 />
               </label>
               <label className="field">
                 <span>Password</span>
                 <input
+                  required
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
+                  placeholder="Enter password"
                 />
               </label>
             </>
           ) : (
             <label className="field">
-              <span>Demo verification code</span>
+              <span>6-digit Authenticator Code</span>
               <input
+                required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 inputMode="numeric"
+                maxLength={6}
+                placeholder="000000"
               />
             </label>
           )}
@@ -444,20 +460,118 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
             {busy ? 'Signing in…' : challenge ? 'Verify and continue' : 'Continue'}
             <span>→</span>
           </button>
-          <div className="login-demo">
-            <div className="demo-title">
-              <Activity size={15} /> DEMO ACCESS
-            </div>
-            <p>
-              Username <code>demo.admin</code> · Password <code>DemoAccess2026!</code>
-              <br />
-              MFA code <code>246810</code> (Super Admin and State Officer)
-            </p>
-          </div>
           <div className="login-privacy">
-            <ShieldCheck size={14} /> No external police databases connected
+            <ShieldCheck size={14} /> Standalone portal · No external police databases connected
           </div>
         </form>
+      </div>
+    </div>
+  );
+}
+
+function MfaSetupModal({
+  user,
+  onUpdated,
+  onClose,
+}: {
+  user: User;
+  onUpdated: (u: User) => void;
+  onClose: () => void;
+}) {
+  const [secret, setSecret] = useState('');
+  const [uri, setUri] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function initSetup() {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post('/auth/mfa/setup');
+      setSecret(r.data.secret);
+      setUri(r.data.otpauthUri);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm(e: any) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post('/auth/mfa/confirm', { code });
+      setOk(true);
+      onUpdated(r.data.user);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="small-modal">
+        <div className="modal-header">
+          <div>
+            <div className="eyebrow">TOTP AUTHENTICATOR · RFC 6238</div>
+            <h2>Two-Factor Authentication</h2>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+        {ok ? (
+          <div className="notice success-notice">
+            TOTP Authenticator enabled for {user.username}.
+          </div>
+        ) : !secret ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="muted" style={{ margin: 0 }}>
+              Generate a Base32 TOTP secret to enroll Google Authenticator, Authy, or any RFC 6238
+              authenticator app.
+            </p>
+            <button className="button primary" onClick={initSetup} disabled={busy}>
+              <ShieldAlert size={15} /> {busy ? 'Generating…' : 'Generate Authenticator Secret'}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={confirm} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="detail-item">
+              <small>Base32 Secret Key (Manual Entry)</small>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}>{secret}</span>
+            </div>
+            <div className="detail-item">
+              <small>otpauth:// URI</small>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{uri}</span>
+            </div>
+            <label className="field">
+              <span>Enter 6-digit code to confirm</span>
+              <input
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+              />
+            </label>
+            <button className="button primary" disabled={busy}>
+              {busy ? 'Verifying…' : 'Verify & Enable MFA'}
+            </button>
+          </form>
+        )}
+        {error && <div className="modal-error">{error}</div>}
       </div>
     </div>
   );
