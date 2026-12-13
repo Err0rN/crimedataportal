@@ -485,8 +485,9 @@ function AppShell() {
       {pwModal && <ChangePasswordModal onClose={() => setPwModal(false)} />}
       {mfaModal && <MfaSetupModal user={user} onUpdated={setUser} onClose={() => setMfaModal(false)} />}
       {settingsModal && (
-        <div className="modal-backdrop">
-          <div className="modal-card" style={{ width: "100vw", maxWidth: "100vw", height: "100vh", maxHeight: "100vh", borderRadius: 0, overflowY: "auto", padding: "32px 48px" }}>
+        <div className="modal-backdrop" style={{ background: '#ffffff', padding: 0, zIndex: 100 }}>
+          <div className="modal-card" style={{ width: '100vw', maxWidth: '100vw', height: '100vh', maxHeight: '100vh', borderRadius: 0, overflowY: 'auto', padding: '40px 24px', background: '#ffffff', boxShadow: 'none' }}>
+            <div style={{ maxWidth: 600, margin: '0 auto' }}>
             <div className="modal-header">
               <div>
                 <div className="eyebrow">USER PREFERENCES</div>
@@ -580,6 +581,7 @@ function AppShell() {
               <button type="button" className="button primary" onClick={() => setSettingsModal(false)}>
                 Done
               </button>
+            </div>
             </div>
           </div>
         </div>
