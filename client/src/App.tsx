@@ -32,6 +32,7 @@ import ReportsPage from './pages/ReportsPage';
 import ImportPage from './pages/ImportPage';
 import ExportPage from './pages/ExportPage';
 import HRMSPage from './pages/HRMSPage';
+import CourtPage from './pages/CourtPage';
 import MasterPage from './pages/MasterPage';
 import AuditPage from './pages/AuditPage';
 import UsersPage from './pages/UsersPage';
@@ -46,6 +47,7 @@ const navItems = [
   { to: '/imports', label: 'Import workbook', icon: FileInput },
   { to: '/exports', label: 'Export records', icon: FileOutput },
   { to: '/hrms', label: 'HRMS & Duty', icon: Users },
+  { to: '/court', label: 'Court Cases', icon: ShieldCheck },
 ];
 const supporting = [
   { to: '/masters', label: 'Master data', icon: Database },
@@ -460,6 +462,7 @@ function AppShell() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/hrms" element={<HRMSPage currentUser={user} />} />
+            <Route path="/court" element={<CourtPage currentUser={user} />} />
             <Route
               path="/cases"
               element={

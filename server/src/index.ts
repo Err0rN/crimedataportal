@@ -13,6 +13,7 @@ import auth from './routes/auth.js';
 import records from './routes/records.js';
 import files from './routes/importExport.js';
 import hrms from './routes/hrms.js';
+import court from './routes/court.js';
 import insights from './routes/insights.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -117,6 +118,7 @@ app.use('/api/v1', records);
 app.use('/api/v1', files);
 app.use('/api/v1', insights);
 app.use('/api/v1/hrms', hrms);
+app.use('/api/v1/court', court);
 
 const clientDistCandidates = [
   path.resolve(__dirname, '../../client/dist'),
