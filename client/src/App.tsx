@@ -8,6 +8,7 @@ import {
   FileOutput,
   FolderKanban,
   KeyRound,
+  Languages,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,6 +21,8 @@ import {
 } from 'lucide-react';
 import catalog from './lib/catalog.json';
 import { api, errorMessage, refreshSessionToken, setAccessToken, slug } from './lib/api';
+import { I18nProvider, useI18n } from './lib/i18n';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import Dashboard from './pages/Dashboard';
 import RecordsPage from './pages/RecordsPage';
 import CaseDetailPage from './pages/CaseDetailPage';
@@ -48,6 +51,17 @@ const supporting = [
 ];
 
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <I18nProvider>
+        <AppShell />
+      </I18nProvider>
+    </ErrorBoundary>
+  );
+}
+
+function AppShell() {
+  const { lang, toggleLang, t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -162,7 +176,7 @@ export default function App() {
           <X size={18} />
         </button>
       </div>
-      <div className="sidebar-label">WORKSPACE</div>
+      <div className="sidebar-label">{t('WORKSPACE')}</div>
       <nav>
         {navItems.map((item) => (
           <NavLink
@@ -172,11 +186,11 @@ export default function App() {
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             <item.icon size={17} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
             {item.to === '/cases' && <ChevronDown size={14} className="nav-chevron" />}
           </NavLink>
         ))}
-        <div className="nav-label">RECORD MODULES</div>
+        <div className="nav-label">{t('RECORD MODULES')}</div>
         {catalog.map((m: any) => (
           <NavLink
             key={m.id}
@@ -187,7 +201,7 @@ export default function App() {
             <span>{m.title}</span>
           </NavLink>
         ))}
-        <div className="nav-label">ADMINISTRATION</div>
+        <div className="nav-label">{t('ADMINISTRATION')}</div>
         {supporting.map((item) => (
           <NavLink
             key={item.to}
@@ -195,7 +209,7 @@ export default function App() {
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             <item.icon size={17} />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </NavLink>
         ))}
       </nav>
@@ -249,8 +263,15 @@ export default function App() {
               onClick={() => setGlobalSearchOpen(true)}
             >
               <Search size={14} />
-              <span>Global search…</span>
+              <span>{t('Global search…')}</span>
               <kbd>⌘ K</kbd>
+            </button>
+            <button
+              className="button secondary small"
+              onClick={toggleLang}
+              title="Switch English / हिन्दी"
+            >
+              <Languages size={14} /> {lang === 'en' ? 'हिं' : 'EN'}
             </button>
             <span className="environment">
               <span className="live-dot" /> STANDALONE PORTAL

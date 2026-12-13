@@ -132,7 +132,7 @@ const masterSchema = new Schema(
   },
   { timestamps: true }
 );
-masterSchema.index({ type: 1, code: 1 }, { unique: true });
+masterSchema.index({ type: 1, code: 1, parentCode: 1 }, { unique: true });
 
 const querySchema = new Schema(
   {
@@ -156,6 +156,7 @@ const importSchema = new Schema(
     rawSheets: [Schema.Types.Mixed],
     rows: [Schema.Types.Mixed],
     errors: [Schema.Types.Mixed],
+    committedRecordIds: [String],
     summary: Schema.Types.Mixed,
   },
   { timestamps: true, suppressReservedKeysWarning: true }

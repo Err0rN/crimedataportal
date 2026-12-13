@@ -81,6 +81,8 @@ export default function RecordsPage({
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<any[]>([]);
   const [saveName, setSaveName] = useState('');
+  const [sortCol, setSortCol] = useState('');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [masters, setMasters] = useState<MasterLookups>({
     districts: [],
     policeStations: [],
@@ -297,6 +299,23 @@ export default function RecordsPage({
             .map((f) => f.key),
     [module]
   );
+
+  const sortedItems = useMemo(() => {
+    if (!sortCol) return items;
+    return [...items].sort((a, b) => {
+      const av = String(a.data?.[sortCol] ?? '');
+      const bv = String(b.data?.[sortCol] ?? '');
+      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+  }, [items, sortCol, sortDir]);
+
+  function toggleSort(col: string) {
+    if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortCol(col);
+      setSortDir('asc');
+    }
+  }
 
   return (
     <section>
@@ -610,7 +629,15 @@ export default function RecordsPage({
           <thead>
             <tr>
               {displayFields.map((k) => (
-                <th key={k}>{fields.find((f) => f.key === k)?.label || k.replaceAll('_', ' ')}</th>
+                <th
+                  key={k}
+                  onClick={() => toggleSort(k)}
+                  style={{ cursor: 'pointer', userSelect: 'none' }}
+                  title="Click to sort"
+                >
+                  {fields.find((f) => f.key === k)?.label || k.replaceAll('_', ' ')}
+                  {sortCol === k ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                </th>
               ))}
               <th>LAST UPDATED</th>
               <th />
@@ -639,7 +666,7 @@ export default function RecordsPage({
                 </td>
               </tr>
             ) : (
-              items.map((item) => (
+              sortedItems.map((item) => (
                 <tr
                   key={item._id}
                   onClick={() => (caseModule ? navigate(`/cases/${item._id}`) : open(item))}

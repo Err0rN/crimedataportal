@@ -139,6 +139,26 @@ async function main() {
   assert.equal(verified.status, 200);
   assert.ok(verified.json.item.verifiedAt);
 
+  // State machine check: Registered -> Closed -> Court (rejected) -> Reopened (allowed)
+  const closed = await req(
+    `/records/fir-case-registration/${caseId}`,
+    { method: 'PUT', body: JSON.stringify({ data: { Case_Status: 'Closed' } }) },
+    shoToken
+  );
+  assert.equal(closed.status, 200);
+  const badTransition = await req(
+    `/records/fir-case-registration/${caseId}`,
+    { method: 'PUT', body: JSON.stringify({ data: { Case_Status: 'Court' } }) },
+    shoToken
+  );
+  assert.equal(badTransition.status, 422, 'Closed -> Court must be blocked by state machine');
+  const reopened = await req(
+    `/records/fir-case-registration/${caseId}`,
+    { method: 'PUT', body: JSON.stringify({ data: { Case_Status: 'Reopened' } }) },
+    shoToken
+  );
+  assert.equal(reopened.status, 200);
+
   console.log('5. Excel Import (template -> upload -> validate -> re-validate -> error report -> commit)...');
   const tpl = await fetch(`${BASE}/import/template/fir-case-registration`, {
     headers: { Authorization: `Bearer ${shoToken}` },
@@ -184,7 +204,15 @@ async function main() {
   assert.equal(committed.status, 200);
   assert.equal(committed.json.committed, 1);
 
-  console.log('6. Export, Global Search, Dashboard, Reports & Audit Verify...');
+  const rolledBack = await req(`/import/rollback/${batchId}`, { method: 'POST' }, shoToken);
+  assert.equal(rolledBack.status, 200);
+  assert.equal(rolledBack.json.rolledBack, 1);
+
+  console.log('6. Export, PII-Masked Search, Global Search, Dashboard, Reports & Audit Verify...');
+  const shoComp = await req('/records/complainant-informant?search=451288901234', {}, shoToken);
+  assert.equal(shoComp.status, 200);
+  assert.ok(shoComp.json.items.length >= 1, 'Blind-index Aadhaar search must still find encrypted record');
+  assert.ok(String(shoComp.json.items[0].data.Aadhaar_Number).includes('•'), 'SHO API view must mask Aadhaar');
   const expSho = await req('/export/complainant-informant?format=csv', {}, shoToken);
   assert.equal(expSho.status, 200);
   assert.ok(String(expSho.json).includes('••••'), 'SHO export should mask PII');

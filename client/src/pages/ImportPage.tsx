@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   History,
   LoaderCircle,
+  RotateCcw,
   UploadCloud,
   X,
 } from 'lucide-react';
@@ -152,6 +153,20 @@ export default function ImportPage({ currentUser }: { currentUser?: any }) {
       URL.revokeObjectURL(url);
     } catch (e) {
       setError(errorMessage(e));
+    }
+  }
+
+  async function rollbackBatch(id: string) {
+    if (!confirm('Roll back all records committed in this import batch?')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.post(`/import/rollback/${id}`);
+      await loadHistory();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -563,12 +578,13 @@ export default function ImportPage({ currentUser }: { currentUser?: any }) {
               <th>ROWS</th>
               <th>VALID / ERRORS</th>
               <th>DATE</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {history.length === 0 ? (
               <tr>
-                <td colSpan={5} className="empty-row">
+                <td colSpan={6} className="empty-row">
                   No prior import batches found.
                 </td>
               </tr>
@@ -589,6 +605,19 @@ export default function ImportPage({ currentUser }: { currentUser?: any }) {
                       : '—'}
                   </td>
                   <td>{new Date(h.createdAt).toLocaleString()}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {h.status === 'committed' &&
+                      (!currentUser || ['SUPER_ADMIN', 'SHO'].includes(currentUser.role)) && (
+                        <button
+                          className="button danger-ghost small"
+                          disabled={busy}
+                          onClick={() => rollbackBatch(h.batchId)}
+                          title="Undo this import batch"
+                        >
+                          <RotateCcw size={13} /> Rollback
+                        </button>
+                      )}
+                  </td>
                 </tr>
               ))
             )}

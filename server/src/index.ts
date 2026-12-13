@@ -127,5 +127,19 @@ async function connectWithRetry(attempt = 1): Promise<void> {
 }
 
 connectWithRetry().then(() => {
-  app.listen(port, '0.0.0.0', () => console.log(`Casebook API listening on :${port}`));
+  const server = app.listen(port, '0.0.0.0', () =>
+    console.log(`Casebook API listening on :${port}`)
+  );
+
+  const shutdown = (signal: string) => {
+    console.log(`${signal} received; shutting down gracefully…`);
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 });

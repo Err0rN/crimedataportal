@@ -4,6 +4,7 @@ import {
   AuthRequest,
   buildScopeFilter,
   canRead,
+  canUnmaskPII,
   canWrite,
   logAccessDenied,
   requireAuth,
@@ -152,6 +153,34 @@ export function buildRecordFilter(user: any, module: string, query: any) {
   return base;
 }
 
+function maskValue(v: string): string {
+  if (v.length <= 4) return '••••';
+  return '•'.repeat(Math.min(10, Math.max(2, v.length - 4))) + v.slice(-4);
+}
+
+function presentRecordForUser(record: any, user: any) {
+  const plain = decryptRecordPII(record);
+  if (canUnmaskPII(user) || !plain?.data) return plain;
+  const data = { ...plain.data };
+  for (const key of ['Aadhaar_Number', 'PAN_Number', 'Mobile_Number']) {
+    if (data[key]) data[key] = maskValue(String(data[key]));
+  }
+  if (plain.module === 'victim-management' && data.Is_POCSO_Victim && data.Name) {
+    data.Name = '[PROTECTED-POCSO]';
+  }
+  return { ...plain, data };
+}
+
+const VALID_CASE_TRANSITIONS: Record<string, string[]> = {
+  Registered: ['Registered', 'Under Investigation', 'ChargeSheeted', 'Transferred', 'Closed'],
+  'Under Investigation': ['Under Investigation', 'ChargeSheeted', 'Court', 'Closed', 'Transferred'],
+  ChargeSheeted: ['ChargeSheeted', 'Court', 'Closed', 'Under Investigation'],
+  Court: ['Court', 'Closed', 'Reopened'],
+  Closed: ['Closed', 'Reopened'],
+  Transferred: ['Transferred', 'Under Investigation', 'Closed'],
+  Reopened: ['Reopened', 'Under Investigation', 'ChargeSheeted', 'Court', 'Closed'],
+};
+
 router.get('/search/global', async (req: AuthRequest, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -217,7 +246,7 @@ router.get('/search/global', async (req: AuthRequest, res, next) => {
       items: items
         .filter((i) => canRead(req.user, i))
         .map((i: any) => ({
-          ...decryptRecordPII(i),
+          ...presentRecordForUser(i, req.user),
           moduleTitle: titles.get(i.module) || i.module,
         })),
     });
@@ -264,7 +293,12 @@ router.get('/records/:module', async (req: AuthRequest, res, next) => {
       }
     }
 
-    res.json({ items: finalItems.map(decryptRecordPII), total, page, limit });
+    res.json({
+      items: finalItems.map((item) => presentRecordForUser(item, req.user)),
+      total,
+      page,
+      limit,
+    });
   } catch (e) {
     next(e);
   }
@@ -282,7 +316,7 @@ router.get('/records/:module/:id', async (req: AuthRequest, res, next) => {
       await logAccessDenied(req, String(req.params.module), 'Record outside user jurisdiction');
       return res.status(403).json({ error: 'Record outside your assigned jurisdiction' });
     }
-    res.json({ item: decryptRecordPII(item) });
+    res.json({ item: presentRecordForUser(item, req.user) });
   } catch (e) {
     next(e);
   }
@@ -415,7 +449,33 @@ router.put('/records/:module/:id', async (req: AuthRequest, res, next) => {
     }
 
     const existingData = decryptRecordPII(old.toObject()).data || {};
-    const merged = { ...existingData, ...(req.body.data || {}) };
+    const incoming = { ...(req.body.data || {}) };
+    // Preserve unmasked PII if a masked placeholder came back unchanged from a lower-tier role
+    for (const key of ['Aadhaar_Number', 'PAN_Number', 'Mobile_Number']) {
+      if (typeof incoming[key] === 'string' && incoming[key].includes('•') && existingData[key]) {
+        incoming[key] = existingData[key];
+      }
+    }
+    const merged = { ...existingData, ...incoming };
+    if (
+      module === 'fir-case-registration' &&
+      existingData.Case_Status &&
+      merged.Case_Status &&
+      req.user.role !== 'SUPER_ADMIN'
+    ) {
+      const allowed = VALID_CASE_TRANSITIONS[existingData.Case_Status] || [];
+      if (allowed.length && !allowed.includes(merged.Case_Status)) {
+        return res.status(422).json({
+          errors: [
+            {
+              field: 'Case_Status',
+              code: 'ERR_DATE_LOGIC',
+              message: `Invalid status transition from "${existingData.Case_Status}" to "${merged.Case_Status}"`,
+            },
+          ],
+        });
+      }
+    }
     const data = await enrichRecordData(module, merged, req.user.username, false);
 
     const problems = await validateAsync(module, data, {
@@ -539,7 +599,9 @@ router.get('/cases/:caseId/:childModule', async (req: AuthRequest, res, next) =>
       ...buildScopeFilter(req.user),
     };
     const items = await CrimeRecord.find(filter).sort({ createdAt: 1 }).lean();
-    const visible = items.filter((i) => canRead(req.user, i)).map(decryptRecordPII);
+    const visible = items
+      .filter((i) => canRead(req.user, i))
+      .map((item) => presentRecordForUser(item, req.user));
     res.json({ items: visible, total: visible.length });
   } catch (e) {
     next(e);

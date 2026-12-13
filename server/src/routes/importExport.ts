@@ -506,6 +506,7 @@ router.post('/import/commit', async (req: AuthRequest, res, next) => {
 
     let committed = 0;
     let updated = 0;
+    const committedIds: string[] = [];
 
     for (const r of rowsToCommit) {
       const j: Record<string, any> = { ...(req.user.jurisdiction || {}) };
@@ -558,10 +559,12 @@ router.post('/import/commit', async (req: AuthRequest, res, next) => {
         doc.markModified('data');
         await doc.save();
       }
+      committedIds.push(String(doc._id));
       committed++;
     }
 
     batch.status = 'committed';
+    (batch as any).committedRecordIds = committedIds;
     await batch.save();
 
     await audit({
@@ -587,6 +590,59 @@ router.post('/import/commit', async (req: AuthRequest, res, next) => {
       updated,
       skipped: (batch.rows as any[]).length - committed - updated,
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/import/rollback/:batchId', async (req: AuthRequest, res, next) => {
+  try {
+    if (!canWrite(req.user, 'delete')) {
+      await logAccessDenied(req, 'import', 'Role cannot rollback import batches');
+      return res.status(403).json({ error: 'Only SHO or Super Admin can rollback import batches' });
+    }
+    const batchId = String(req.params.batchId);
+    const batch = await ImportBatch.findOne({ batchId });
+    if (!batch) return res.status(404).json({ error: 'Import batch not found' });
+    if (batch.status !== 'committed') {
+      return res.status(400).json({ error: 'Only committed batches can be rolled back' });
+    }
+    if (req.user.role !== 'SUPER_ADMIN' && String(batch.owner) !== String(req.user._id)) {
+      await logAccessDenied(req, 'import', 'Cannot rollback another user import batch');
+      return res.status(403).json({ error: 'You can only rollback your own import batches' });
+    }
+
+    const ids: string[] = (batch as any).committedRecordIds || [];
+    let rolledBack = 0;
+    if (ids.length) {
+      const resUpdate = await CrimeRecord.updateMany(
+        { _id: { $in: ids }, deletedAt: { $exists: false } },
+        {
+          $set: {
+            deletedAt: new Date(),
+            deleteReason: `Import batch rollback (${batchId})`,
+            updatedBy: req.user._id,
+          },
+        }
+      );
+      rolledBack = resUpdate.modifiedCount || 0;
+    }
+
+    batch.status = 'rolled_back';
+    await batch.save();
+
+    await audit({
+      userId: req.user._id,
+      username: req.user.username,
+      role: req.user.role,
+      action: 'IMPORT_ROLLBACK',
+      module: 'workbook',
+      recordId: batchId,
+      details: { filename: batch.filename, rolledBack },
+      ipAddress: req.ip,
+    });
+
+    res.json({ batchId, rolledBack });
   } catch (e) {
     next(e);
   }

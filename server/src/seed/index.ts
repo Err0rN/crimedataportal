@@ -4,11 +4,13 @@ import bcrypt from 'bcryptjs';
 import { AuditLog, Master, Record as CrimeRecord, Role, User } from '../models/index.js';
 import { audit } from '../services/audit.js';
 import { encryptRecordPII } from '../services/crypto.js';
+import { EXTRA_MASTERS, EXTRA_RECORDS } from './extraDataset.js';
 
 const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/crime_portal_demo';
 
 async function seed() {
   await mongoose.connect(uri);
+  await Master.syncIndexes().catch(() => {});
   await Promise.all([
     User.deleteMany({}),
     Role.deleteMany({}),
@@ -174,6 +176,7 @@ async function seed() {
     ['offender-class', 'ORGANIZED', 'Organized Crime Syndicate', ''],
     ['offender-class', 'CYBER', 'Cyber Fraud Operator', ''],
     ['offender-class', 'PROPERTY', 'Property Offender', ''],
+    ...EXTRA_MASTERS,
   ];
 
   await Master.insertMany(
@@ -1920,19 +1923,20 @@ async function seed() {
     },
   ];
 
+  const allDocs = [...docs, ...EXTRA_RECORDS];
   await CrimeRecord.insertMany(
-    docs.map((d) => ({ ...d, data: encryptRecordPII(d.data) }))
+    allDocs.map((d) => ({ ...d, data: encryptRecordPII(d.data) }))
   );
   await audit({
     username: 'system',
     role: 'SUPER_ADMIN',
     action: 'SEED_INIT',
     module: 'system',
-    details: { users: roles.length, masters: masterRows.length, records: docs.length },
+    details: { users: roles.length, masters: masterRows.length, records: allDocs.length },
   });
 
   console.log(
-    `Seeded ${roleDocs.length} roles, ${roles.length} demo accounts, ${masterRows.length} master values, and ${docs.length} synthetic records.`
+    `Seeded ${roleDocs.length} roles, ${roles.length} demo accounts, ${masterRows.length} master values, and ${allDocs.length} synthetic records.`
   );
   await mongoose.disconnect();
 }

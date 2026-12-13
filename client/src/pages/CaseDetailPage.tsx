@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRightLeft,
   CheckCircle2,
   Edit3,
   Plus,
   Printer,
+  RotateCcw,
   Save,
   ShieldCheck,
   Trash2,
@@ -48,6 +50,12 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
   const [error, setError] = useState('');
   const [modal, setModal] = useState<{ module: string; item: any | null } | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [transferModal, setTransferModal] = useState(false);
+  const [transferForm, setTransferForm] = useState({
+    Transfer_PS_Name: '',
+    Transfer_District: '',
+    Transfer_Reason: '',
+  });
   const [busy, setBusy] = useState(false);
 
   const canVerify = ['SUPER_ADMIN', 'SHO', 'DISTRICT_SP'].includes(currentUser.role);
@@ -146,6 +154,49 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
     }
   }
 
+  async function submitTransfer(e: any) {
+    e.preventDefault();
+    if (!caseRec) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.put(`/records/fir-case-registration/${caseRec._id}`, {
+        data: {
+          Action_Taken: 'Transferred',
+          Case_Status: 'Transferred',
+          ...transferForm,
+        },
+      });
+      setTransferModal(false);
+      await loadAll();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reopenCase() {
+    if (!caseRec) return;
+    const reason = prompt('Enter reason for reopening this closed case:');
+    if (!reason) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.put(`/records/fir-case-registration/${caseRec._id}`, {
+        data: {
+          Case_Status: 'Reopened',
+          Remarks: `${caseRec.data?.Remarks ? caseRec.data.Remarks + '\n' : ''}Reopened: ${reason}`,
+        },
+      });
+      await loadAll();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteChild(module: string, itemId: string) {
     if (!confirm('Move this linked record to deleted archive?')) return;
     try {
@@ -191,6 +242,22 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
           <button className="button secondary" onClick={() => window.print()}>
             <Printer size={15} /> Print / PDF
           </button>
+          {canEdit && ['Registered', 'Under Investigation'].includes(caseRec.data?.Case_Status) && (
+            <button
+              className="button secondary"
+              onClick={() => {
+                setTransferForm({ Transfer_PS_Name: '', Transfer_District: '', Transfer_Reason: '' });
+                setTransferModal(true);
+              }}
+            >
+              <ArrowRightLeft size={15} /> Transfer Zero FIR
+            </button>
+          )}
+          {canEdit && caseRec.data?.Case_Status === 'Closed' && (
+            <button className="button secondary" onClick={reopenCase} disabled={busy}>
+              <RotateCcw size={15} /> Reopen Case
+            </button>
+          )}
           {caseRec.verifiedAt ? (
             <span className="mapped-count">
               <CheckCircle2 size={14} /> Verified
@@ -424,6 +491,93 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
                   <Save size={15} /> {busy ? 'Saving…' : 'Save'}
                 </button>
               )}
+            </div>
+          </form>
+        </div>
+      )}
+      {transferModal && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setTransferModal(false);
+          }}
+        >
+          <form className="small-modal" onSubmit={submitTransfer}>
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">ZERO FIR / JURISDICTION TRANSFER</div>
+                <h2>Transfer Case</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setTransferModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="form-grid">
+              <label className="field">
+                <span>
+                  Target Police Station <i>*</i>
+                </span>
+                <select
+                  required
+                  value={transferForm.Transfer_PS_Name}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, Transfer_PS_Name: e.target.value })
+                  }
+                >
+                  <option value="">Select destination PS…</option>
+                  {masters.policeStations.map((p) => (
+                    <option key={p.code} value={p.name}>
+                      {p.code} — {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>
+                  Target District <i>*</i>
+                </span>
+                <select
+                  required
+                  value={transferForm.Transfer_District}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, Transfer_District: e.target.value })
+                  }
+                >
+                  <option value="">Select destination District…</option>
+                  {masters.districts.map((d) => (
+                    <option key={d.code} value={d.name}>
+                      {d.code} — {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>
+                  Transfer Reason <i>*</i>
+                </span>
+                <textarea
+                  required
+                  rows={3}
+                  value={transferForm.Transfer_Reason}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, Transfer_Reason: e.target.value })
+                  }
+                  placeholder="Occurrence outside PS jurisdiction"
+                />
+              </label>
+            </div>
+            <div className="modal-footer">
+              <div />
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setTransferModal(false)}
+              >
+                Cancel
+              </button>
+              <button className="button primary" disabled={busy}>
+                <ArrowRightLeft size={15} /> {busy ? 'Transferring…' : 'Confirm Transfer'}
+              </button>
             </div>
           </form>
         </div>
