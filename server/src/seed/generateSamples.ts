@@ -153,4 +153,124 @@ const csvSheet = xlsx.utils.json_to_sheet([
 const csvContent = '\uFEFF' + xlsx.utils.sheet_to_csv(csvSheet);
 fs.writeFileSync(path.join(outDir, 'demo-witness-unicode.csv'), csvContent, 'utf8');
 
+// 4. DNHDD 10-FIR Research-Based Import Workbook (multi-sheet)
+const wbDnhdd = xlsx.utils.book_new();
+const dnhddCases = [
+  {
+    Case_ID: 'XLS-DNHDD-101',
+    FIR_Number: '106014652024000201',
+    Case_Category: 'FIR',
+    District: 'Dadra and Nagar Haveli',
+    Police_Station: 'Silvassa Police Station',
+    FIR_Year: 2024,
+    FIR_Serial_No: 201,
+    Date_of_FIR: '15-03-2024',
+    Time_of_FIR: '09:30',
+    Date_Time_Received_at_PS: '2024-03-15T09:15',
+    Type_of_Information: 'Written',
+    Occurrence_Date_From: '14-03-2024',
+    Place_of_Occurrence_Address: 'H.No. 12, Amli, Silvassa',
+    Act_Code: 'BNS',
+    Section_Code: '103(1)',
+    FIR_Contents: 'Sample import FIR #1: Murder case at Silvassa',
+    Action_Taken: 'Registered & investigation taken up',
+    IO_Name: 'SI R. K. Patel',
+    IO_Rank: 'Sub-Inspector',
+    Case_Status: 'ChargeSheeted',
+    FIR_Read_Over_Confirmed: true,
+    Free_Copy_Given: true,
+  },
+  {
+    Case_ID: 'XLS-DNHDD-102',
+    FIR_Number: '106024632024000202',
+    Case_Category: 'FIR',
+    District: 'Daman',
+    Police_Station: 'Coastal Police Station Kadaiya',
+    FIR_Year: 2024,
+    FIR_Serial_No: 202,
+    Date_of_FIR: '20-05-2024',
+    Time_of_FIR: '11:45',
+    Date_Time_Received_at_PS: '2024-05-20T11:30',
+    Type_of_Information: 'Written',
+    Occurrence_Date_From: '19-05-2024',
+    Place_of_Occurrence_Address: 'Kadaiya, Nani Daman',
+    Act_Code: 'POCSO',
+    Section_Code: '4',
+    FIR_Contents: 'Sample import FIR #2: POCSO complaint at Coastal PS Kadaiya',
+    Action_Taken: 'Registered & investigation taken up',
+    IO_Name: 'SI P. J. Desai',
+    IO_Rank: 'Sub-Inspector',
+    Case_Status: 'Under Investigation',
+    FIR_Read_Over_Confirmed: true,
+    Free_Copy_Given: true,
+  },
+  {
+    Case_ID: 'XLS-DNHDD-103',
+    FIR_Number: '106034642024000204',
+    Case_Category: 'FIR',
+    District: 'Diu',
+    Police_Station: 'Diu Police Station',
+    FIR_Year: 2024,
+    FIR_Serial_No: 204,
+    Date_of_FIR: '05-09-2024',
+    Time_of_FIR: '13:15',
+    Date_Time_Received_at_PS: '2024-09-05T13:00',
+    Type_of_Information: 'Written',
+    Occurrence_Date_From: '04-09-2024',
+    Place_of_Occurrence_Address: 'Fort Road, Diu',
+    Act_Code: 'BNS',
+    Section_Code: '309(1)',
+    FIR_Contents: 'Sample import FIR #4: Robbery near Fort Road, Diu',
+    Total_Property_Value: 25000,
+    Action_Taken: 'Registered & investigation taken up',
+    IO_Name: 'PSI M. A. Sheikh',
+    IO_Rank: 'Sub-Inspector',
+    Case_Status: 'ChargeSheeted',
+    FIR_Read_Over_Confirmed: true,
+    Free_Copy_Given: true,
+  },
+];
+const dnhddComplainants = [
+  {
+    Case_ID: 'XLS-DNHDD-101',
+    Name: 'Suresh Kumar',
+    Father_Husband_Name: 'Harish Kumar',
+    Age: 42,
+    Sex: 'M',
+    Nationality: 'Indian',
+    Mobile_Number: '9876500011',
+    Address_Line1: 'H.No. 12, Amli, Silvassa',
+    Village_Town_City: 'Silvassa',
+    District_Address: 'Dadra and Nagar Haveli',
+    State_Address: 'Dadra and Nagar Haveli and Daman and Diu',
+    Signature_Thumb_Impression: true,
+  },
+];
+const dnhddVictims = [
+  {
+    Case_ID: 'XLS-DNHDD-102',
+    Name: '[नाबालिग का नाम गोपनीय]',
+    Age: 16,
+    Sex: 'F',
+    Is_POCSO_Victim: true,
+  },
+];
+const dnhddProperties = [
+  {
+    Case_ID: 'XLS-DNHDD-103',
+    Property_Status: 'Recovered',
+    Property_Type: 'Cash',
+    Property_Description: '₹15,000 नकद और एक मोबाइल फोन',
+    Estimated_Value: 25000,
+    Seizure_Date: '06-09-2024',
+    Seizing_Officer_Name: 'PSI M. A. Sheikh',
+    Recovery_Date: '06-09-2024',
+  },
+];
+xlsx.utils.book_append_sheet(wbDnhdd, xlsx.utils.json_to_sheet(dnhddCases), 'FIR Case Registration');
+xlsx.utils.book_append_sheet(wbDnhdd, xlsx.utils.json_to_sheet(dnhddComplainants), 'Complainant Informant');
+xlsx.utils.book_append_sheet(wbDnhdd, xlsx.utils.json_to_sheet(dnhddVictims), 'Victim Management');
+xlsx.utils.book_append_sheet(wbDnhdd, xlsx.utils.json_to_sheet(dnhddProperties), 'Property Muddemal Management');
+xlsx.writeFile(wbDnhdd, path.join(outDir, 'dnhdd-sample-import.xlsx'));
+
 console.log('Generated sample import workbooks in samples/');

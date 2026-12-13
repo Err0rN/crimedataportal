@@ -250,21 +250,30 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
         .lean(),
     ]);
 
+    const distSet = new Set<string>();
+    const psMap = new Map<string, string>();
+    const actSet = new Set<string>();
+    const secSet = new Set<string>();
+    for (const m of activeMasters as any[]) {
+      if (m.type === 'district') {
+        distSet.add(m.code);
+        distSet.add(m.name);
+      } else if (m.type === 'police-station') {
+        psMap.set(m.code, m.parentCode || '');
+        psMap.set(m.name, m.parentCode || '');
+      } else if (m.type === 'act') {
+        actSet.add(m.code);
+        actSet.add(m.name);
+      } else if (m.type === 'section') {
+        secSet.add(`${m.parentCode || ''}|${m.code}`);
+      }
+    }
+
     const masterCache: MasterCache = {
-      districts: new Set(
-        activeMasters.filter((m: any) => m.type === 'district').map((m: any) => m.code)
-      ),
-      policeStations: new Map(
-        activeMasters
-          .filter((m: any) => m.type === 'police-station')
-          .map((m: any) => [m.code, m.parentCode || ''])
-      ),
-      acts: new Set(activeMasters.filter((m: any) => m.type === 'act').map((m: any) => m.code)),
-      sections: new Set(
-        activeMasters
-          .filter((m: any) => m.type === 'section')
-          .map((m: any) => `${m.parentCode || ''}|${m.code}`)
-      ),
+      districts: distSet,
+      policeStations: psMap,
+      acts: actSet,
+      sections: secSet,
       existingFirs: new Set(
         existingFirDocs.map(
           (d: any) =>

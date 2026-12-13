@@ -56,7 +56,14 @@ export const ENUM_CHOICES: Record<string, string[]> = {
   Teeth: ['Normal', 'Broken', 'Missing', 'Dentures', 'Protruding'],
   Injury_Type: ['Simple', 'Grievous', 'Fatal', 'No Injury'],
   Compensation_Status: ['Pending', 'Sanctioned', 'Rejected'],
-  Accused_Type: ['ChargeSheeted', 'Not ChargeSheeted (Suspect)', 'Absconding', 'Proclaimed Offender'],
+  Accused_Type: [
+    'ChargeSheeted',
+    'Not ChargeSheeted (Suspect)',
+    'Absconding',
+    'Proclaimed Offender',
+    'Unknown',
+    'Multiple',
+  ],
   Status_of_Accused: [
     'Not Arrested',
     'Bailed by Police',

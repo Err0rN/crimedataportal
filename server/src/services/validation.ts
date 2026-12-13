@@ -533,13 +533,20 @@ export async function validateAsync(
   if (checkMaster) {
     if (!isEmpty(data.Police_Station)) {
       const psCode = String(data.Police_Station).trim();
-      const psParent = masterCache
-        ? masterCache.policeStations.get(psCode)
-        : ((await Master.findOne({ type: 'police-station', code: psCode, isActive: true }).lean()) as any)
-            ?.parentCode ?? (masterCache ? undefined : null);
-      const psExists = masterCache
-        ? masterCache.policeStations.has(psCode)
-        : psParent !== null;
+      let psExists = false;
+      let psParent: string | undefined;
+      if (masterCache) {
+        psExists = masterCache.policeStations.has(psCode);
+        psParent = masterCache.policeStations.get(psCode);
+      } else {
+        const psMaster = (await Master.findOne({
+          type: 'police-station',
+          $or: [{ code: psCode }, { name: psCode }],
+          isActive: true,
+        }).lean()) as any;
+        psExists = Boolean(psMaster);
+        psParent = psMaster?.parentCode;
+      }
 
       if (!psExists) {
         problems.push({
@@ -547,12 +554,23 @@ export async function validateAsync(
           code: 'ERR_INVALID_PS',
           message: `Police Station "${psCode}" is not found in active master data`,
         });
-      } else if (!isEmpty(data.District) && psParent && psParent !== String(data.District).trim()) {
-        problems.push({
-          field: 'Police_Station',
-          code: 'ERR_INVALID_PS',
-          message: `Police Station "${psCode}" does not belong to District "${data.District}"`,
-        });
+      } else if (!isEmpty(data.District) && psParent) {
+        const distVal = String(data.District).trim();
+        const distMaster = masterCache
+          ? null
+          : ((await Master.findOne({
+              type: 'district',
+              $or: [{ code: distVal }, { name: distVal }],
+              isActive: true,
+            }).lean()) as any);
+        const distCode = distMaster?.code || distVal;
+        if (psParent !== distVal && psParent !== distCode) {
+          problems.push({
+            field: 'Police_Station',
+            code: 'ERR_INVALID_PS',
+            message: `Police Station "${psCode}" does not belong to District "${data.District}"`,
+          });
+        }
       }
     }
 
@@ -560,7 +578,13 @@ export async function validateAsync(
       const distCode = String(data.District).trim();
       const distExists = masterCache
         ? masterCache.districts.has(distCode)
-        : Boolean(await Master.findOne({ type: 'district', code: distCode, isActive: true }).lean());
+        : Boolean(
+            await Master.findOne({
+              type: 'district',
+              $or: [{ code: distCode }, { name: distCode }],
+              isActive: true,
+            }).lean()
+          );
       if (!distExists) {
         problems.push({
           field: 'District',
@@ -574,9 +598,19 @@ export async function validateAsync(
     const pairs = parseActsSections(data[actsField]);
     for (const pair of pairs) {
       if (!pair.Act_Code || !pair.Section_Code) continue;
-      const actExists = masterCache
-        ? masterCache.acts.has(pair.Act_Code)
-        : Boolean(await Master.findOne({ type: 'act', code: pair.Act_Code, isActive: true }).lean());
+      let actCodeResolved = pair.Act_Code;
+      let actExists = false;
+      if (masterCache) {
+        actExists = masterCache.acts.has(pair.Act_Code);
+      } else {
+        const actDoc = (await Master.findOne({
+          type: 'act',
+          $or: [{ code: pair.Act_Code }, { name: pair.Act_Code }],
+          isActive: true,
+        }).lean()) as any;
+        actExists = Boolean(actDoc);
+        if (actDoc) actCodeResolved = actDoc.code;
+      }
       if (!actExists) {
         problems.push({
           field: actsField,
@@ -586,12 +620,13 @@ export async function validateAsync(
         continue;
       }
       const secExists = masterCache
-        ? masterCache.sections.has(`${pair.Act_Code}|${pair.Section_Code}`)
+        ? masterCache.sections.has(`${actCodeResolved}|${pair.Section_Code}`) ||
+          masterCache.sections.has(`${pair.Act_Code}|${pair.Section_Code}`)
         : Boolean(
             await Master.findOne({
               type: 'section',
               code: pair.Section_Code,
-              parentCode: pair.Act_Code,
+              parentCode: actCodeResolved,
               isActive: true,
             }).lean()
           );
