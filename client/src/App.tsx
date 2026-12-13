@@ -38,6 +38,7 @@ import MissingUdbPage from './pages/MissingUdbPage';
 import GrievanceRegistersPage from './pages/GrievanceRegistersPage';
 import StoreEscortPage from './pages/StoreEscortPage';
 import AccidentTrainingWelfarePage from './pages/AccidentTrainingWelfarePage';
+import { DnhPoliceLogo } from './components/DnhPoliceLogo';
 import MasterPage from './pages/MasterPage';
 import AuditPage from './pages/AuditPage';
 import UsersPage from './pages/UsersPage';
