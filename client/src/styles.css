@@ -2127,3 +2127,12 @@ tbody td {
   box-shadow: 0 10px 22px rgba(29, 78, 216, 0.3);
   filter: brightness(1.06);
 }
+
+.main-area {
+  background: linear-gradient(135deg, #f1f5f9 0%, #e6edf5 50%, #f8fafc 100%);
+}
+
+.topbar {
+  background: linear-gradient(90deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 2px 12px rgba(11, 34, 64, 0.06);
+}

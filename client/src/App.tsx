@@ -4,6 +4,8 @@ import {
   BarChart3,
   ChevronDown,
   Database,
+  Eye,
+  EyeOff,
   FileInput,
   FileOutput,
   FolderKanban,
@@ -609,8 +611,8 @@ function AppShell() {
         </div>
       )}
       {logoutConfirm && (
-        <div className="modal-backdrop">
-          <div className="modal-card" style={{ width: "100vw", maxWidth: "100vw", height: "100vh", maxHeight: "100vh", borderRadius: 0, overflowY: "auto", padding: "32px 48px" }}>
+        <div className="modal-backdrop" style={{ zIndex: 120, background: 'rgba(15, 23, 42, 0.55)' }}>
+          <div className="modal-card" style={{ background: '#ffffff', padding: 24, borderRadius: 14, maxWidth: 420, width: '92vw', boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)' }}>
             <div style={{ textAlign: 'center', padding: '12px 8px 4px' }}>
               <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#fef2f2', color: '#dc2626', display: 'grid', placeItems: 'center', margin: '0 auto 14px' }}>
                 <LogOut size={22} />
@@ -668,6 +670,7 @@ function AppShell() {
 function Login({ onLogin }: { onLogin: (u: User) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [challenge, setChallenge] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -767,14 +770,34 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
               </label>
               <label className="field">
                 <span>Password</span>
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="current-password"
-                  placeholder="Enter password"
-                />
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    placeholder="Enter password"
+                    style={{ width: '100%', paddingRight: 40 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#64748b',
+                      display: 'flex',
+                      padding: 4,
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </label>
             </>
           ) : (
