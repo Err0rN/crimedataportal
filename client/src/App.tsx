@@ -233,13 +233,6 @@ function AppShell() {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="demo-chip">
-          <span className="live-dot" />
-          <div>
-            <b>Standalone Node</b>
-            <small>No external police sync</small>
-          </div>
-        </div>
         <button className="profile-row" onClick={() => setLogoutConfirm(true)} title="Sign out">
           <div className="avatar">{user.username.slice(-1).toUpperCase()}</div>
           <div className="profile-copy">
@@ -493,7 +486,7 @@ function AppShell() {
       {mfaModal && <MfaSetupModal user={user} onUpdated={setUser} onClose={() => setMfaModal(false)} />}
       {settingsModal && (
         <div className="modal-backdrop">
-          <div className="modal-card small-modal">
+          <div className="modal-card" style={{ width: "100vw", maxWidth: "100vw", height: "100vh", maxHeight: "100vh", borderRadius: 0, overflowY: "auto", padding: "32px 48px" }}>
             <div className="modal-header">
               <div>
                 <div className="eyebrow">USER PREFERENCES</div>
@@ -593,33 +586,31 @@ function AppShell() {
       )}
       {logoutConfirm && (
         <div className="modal-backdrop">
-          <div className="modal-card small-modal">
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">CONFIRMATION</div>
-                <h3>Sign Out</h3>
+          <div className="modal-card" style={{ width: "100vw", maxWidth: "100vw", height: "100vh", maxHeight: "100vh", borderRadius: 0, overflowY: "auto", padding: "32px 48px" }}>
+            <div style={{ textAlign: 'center', padding: '12px 8px 4px' }}>
+              <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#fef2f2', color: '#dc2626', display: 'grid', placeItems: 'center', margin: '0 auto 14px' }}>
+                <LogOut size={22} />
               </div>
-              <button type="button" className="icon-btn" onClick={() => setLogoutConfirm(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <p style={{ margin: '12px 0 20px', color: 'var(--muted)' }}>
-              Are you sure you want to sign out of Casebook ({user.username})?
-            </p>
-            <div className="modal-actions">
-              <button type="button" className="button secondary" onClick={() => setLogoutConfirm(false)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button danger"
-                onClick={() => {
-                  setLogoutConfirm(false);
-                  void logout();
-                }}
-              >
-                Sign Out
-              </button>
+              <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: '#0f172a' }}>Sign out of Casebook?</h3>
+              <p style={{ margin: '0 0 22px', fontSize: 13.5, color: '#64748b', lineHeight: 1.5 }}>
+                You are currently signed in as <b>{user.username}</b>. You will need to sign in again to access the portal.
+              </p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                <button type="button" className="button secondary" style={{ minWidth: 110 }} onClick={() => setLogoutConfirm(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="button danger"
+                  style={{ minWidth: 110 }}
+                  onClick={() => {
+                    setLogoutConfirm(false);
+                    void logout();
+                  }}
+                >
+                  Sign Out
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -722,7 +713,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
           </div>
         </div>
         <div className="visual-footer">
-          <span>CASEBOOK • STANDALONE PORTAL</span>
+          <span>CASEBOOK</span>
           <span>SRS v3.0</span>
         </div>
       </div>
