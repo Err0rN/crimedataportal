@@ -1974,6 +1974,56 @@ tbody td {
   .page-wrap {
     padding: 18px 16px 36px;
   }
+  .topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .panel-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .toolbar,
+  .filter-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .tabs-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .kpi-grid,
+  .dashboard-grid,
+  .charts-grid,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .modal-card {
+    width: 94vw;
+    max-width: 94vw;
+    padding: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .top-search {
+    display: none;
+  }
+  .stats-strip {
+    grid-template-columns: 1fr;
+  }
+  .breadcrumbs {
+    font-size: 13px;
+  }
 }
 
 @media print {
