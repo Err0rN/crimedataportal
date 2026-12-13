@@ -18,7 +18,7 @@ export interface AuthRequest extends Request {
   user?: any;
 }
 
-const secret = () => {
+export const secret = () => {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
   if (process.env.NODE_ENV === 'production') {
     throw new Error('JWT_SECRET must be set in production');

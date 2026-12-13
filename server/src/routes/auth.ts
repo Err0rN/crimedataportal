@@ -11,7 +11,7 @@ import {
   generateTotpSecret,
   verifyTotpCode,
 } from '../services/crypto.js';
-import { requireAuth, signToken, logAccessDenied, AuthRequest } from '../middleware/auth.js';
+import { requireAuth, signToken, logAccessDenied, secret, AuthRequest } from '../middleware/auth.js';
 
 const router = Router();
 const authLimit = rateLimit({
@@ -22,7 +22,6 @@ const authLimit = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many failed authentication attempts. Try again in 1 minute.' },
 });
-const secret = () => process.env.JWT_SECRET || 'local-prototype-secret-change-me-please';
 
 function isStrongPassword(pw: string): boolean {
   return (
