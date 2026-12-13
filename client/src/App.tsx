@@ -34,6 +34,8 @@ import ExportPage from './pages/ExportPage';
 import HRMSPage from './pages/HRMSPage';
 import CourtPage from './pages/CourtPage';
 import CitizenPage from './pages/CitizenPage';
+import MissingUdbPage from './pages/MissingUdbPage';
+import GrievanceRegistersPage from './pages/GrievanceRegistersPage';
 import MasterPage from './pages/MasterPage';
 import AuditPage from './pages/AuditPage';
 import UsersPage from './pages/UsersPage';
@@ -50,6 +52,8 @@ const navItems = [
   { to: '/hrms', label: 'HRMS & Duty', icon: Users },
   { to: '/court', label: 'Court Cases', icon: ShieldCheck },
   { to: '/citizen', label: 'Citizen Services', icon: FolderKanban },
+  { to: '/missing-udb', label: 'Missing & UDB', icon: Search },
+  { to: '/grievances-registers', label: 'Registers & Grievances', icon: Database },
 ];
 const supporting = [
   { to: '/masters', label: 'Master data', icon: Database },
@@ -466,6 +470,8 @@ function AppShell() {
             <Route path="/hrms" element={<HRMSPage currentUser={user} />} />
             <Route path="/court" element={<CourtPage currentUser={user} />} />
             <Route path="/citizen" element={<CitizenPage currentUser={user} />} />
+            <Route path="/missing-udb" element={<MissingUdbPage currentUser={user} />} />
+            <Route path="/grievances-registers" element={<GrievanceRegistersPage currentUser={user} />} />
             <Route
               path="/cases"
               element={
