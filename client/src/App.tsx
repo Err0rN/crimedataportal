@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -70,6 +70,18 @@ function AppShell() {
   const [pwModal, setPwModal] = useState(false);
   const [mfaModal, setMfaModal] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [userMenuOpen]);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [settingsModal, setSettingsModal] = useState(false);
   const [themePref, setThemePref] = useState(() => localStorage.getItem('cdmp_theme') || 'light');
@@ -297,114 +309,156 @@ function AppShell() {
             >
               <KeyRound size={16} />
             </button>
-            <div style={{ position: 'relative' }}>
+            <div ref={userMenuRef} style={{ position: 'relative' }}>
               <button
                 className="top-avatar"
-                title={`${user.username} (${user.role}) · Settings`}
+                title={`${user.username} (${user.role})`}
                 onClick={() => setUserMenuOpen((v) => !v)}
               >
                 {user.username.slice(-1).toUpperCase()}
               </button>
               {userMenuOpen && (
                 <div
-                  className="panel"
                   style={{
                     position: 'absolute',
                     right: 0,
-                    top: 'calc(100% + 8px)',
-                    minWidth: 220,
-                    zIndex: 60,
-                    padding: 12,
-                    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.16)',
+                    top: 'calc(100% + 10px)',
+                    width: 248,
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 12,
+                    boxShadow: '0 16px 40px rgba(15, 23, 42, 0.14)',
+                    zIndex: 80,
+                    overflow: 'hidden',
                   }}
                 >
-                  <div style={{ padding: '4px 8px 10px', borderBottom: '1px solid var(--border)' }}>
-                    <div style={{ fontWeight: 700, fontSize: 13 }}>{user.username}</div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                      {roleNames[user.role] || user.role}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '14px 16px',
+                      borderBottom: '1px solid #f1f5f9',
+                      background: '#f8fafc',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        background: '#0f172a',
+                        color: '#fff',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontWeight: 700,
+                        fontSize: 13,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {user.username.slice(-1).toUpperCase()}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {user.username}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>
+                        {roleNames[user.role] || user.role}
+                      </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                  <div style={{ padding: '6px' }}>
+                    {[
+                      {
+                        icon: <Sliders size={15} />,
+                        label: 'Settings',
+                        onClick: () => {
+                          setUserMenuOpen(false);
+                          setSettingsModal(true);
+                        },
+                      },
+                      {
+                        icon: <Smartphone size={15} />,
+                        label: 'Authenticator MFA',
+                        onClick: () => {
+                          setUserMenuOpen(false);
+                          setMfaModal(true);
+                        },
+                      },
+                      {
+                        icon: <KeyRound size={15} />,
+                        label: 'Change Password',
+                        onClick: () => {
+                          setUserMenuOpen(false);
+                          setPwModal(true);
+                        },
+                      },
+                      {
+                        icon: <Languages size={15} />,
+                        label: lang === 'en' ? 'Language: English' : 'भाषा: हिन्दी',
+                        onClick: () => {
+                          toggleLang();
+                        },
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={item.onClick}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          padding: '9px 10px',
+                          border: 'none',
+                          background: 'transparent',
+                          borderRadius: 8,
+                          fontSize: 13,
+                          fontWeight: 500,
+                          color: '#1e293b',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#f1f5f9')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                      >
+                        <span style={{ color: '#64748b', display: 'flex' }}>{item.icon}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ borderTop: '1px solid #f1f5f9', padding: '6px' }}>
                     <button
                       type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setSettingsModal(true);
-                      }}
-                    >
-                      <Sliders size={14} /> All Settings & Preferences
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setMfaModal(true);
-                      }}
-                    >
-                      <Smartphone size={14} /> Settings: Authenticator MFA
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setSettingsModal(true);
-                      }}
-                    >
-                      <Sliders size={14} /> All Settings & Preferences
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setPwModal(true);
-                      }}
-                    >
-                      <KeyRound size={14} /> Settings: Change Password
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setSettingsModal(true);
-                      }}
-                    >
-                      <Sliders size={14} /> All Settings & Preferences
-                    </button>
-                    <button
-                      type="button"
-                      className="button secondary small"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        toggleLang();
-                      }}
-                    >
-                      <Languages size={14} /> Language: {lang === 'en' ? 'English (Switch to हिं)' : 'हिन्दी (Switch to EN)'}
-                    </button>
-                    <button
-                      type="button"
-                      className="button danger small"
-                      style={{ justifyContent: 'flex-start', marginTop: 4 }}
                       onClick={() => {
                         setUserMenuOpen(false);
                         setLogoutConfirm(true);
                       }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '9px 10px',
+                        border: 'none',
+                        background: 'transparent',
+                        borderRadius: 8,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: '#dc2626',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = '#fef2f2')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
-                      <LogOut size={14} /> Sign Out
+                      <LogOut size={15} />
+                      <span>Sign Out</span>
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
+              )}            </div>
           </div>
         </header>
         <div className="page-wrap">
