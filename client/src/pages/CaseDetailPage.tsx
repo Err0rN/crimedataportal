@@ -303,7 +303,12 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
             <button
               key={t.key}
               className={`tab-btn ${tab === t.key ? 'active' : ''}`}
-              onClick={() => setTab(t.key)}
+              onClick={() => {
+                setTab(t.key);
+                setModal(null);
+                setDeleteTarget(null);
+                setError('');
+              }}
             >
               {t.label}
               {count !== null && <span className="tab-count">{count}</span>}
