@@ -16,6 +16,7 @@ import hrms from './routes/hrms.js';
 import court from './routes/court.js';
 import citizen from './routes/citizen.js';
 import operations from './routes/operations.js';
+import adminOps from './routes/adminOps.js';
 import insights from './routes/insights.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -123,6 +124,7 @@ app.use('/api/v1/hrms', hrms);
 app.use('/api/v1/court', court);
 app.use('/api/v1/citizen', citizen);
 app.use('/api/v1', operations);
+app.use('/api/v1', adminOps);
 
 const clientDistCandidates = [
   path.resolve(__dirname, '../../client/dist'),
