@@ -33,6 +33,7 @@ import ImportPage from './pages/ImportPage';
 import ExportPage from './pages/ExportPage';
 import HRMSPage from './pages/HRMSPage';
 import CourtPage from './pages/CourtPage';
+import CitizenPage from './pages/CitizenPage';
 import MasterPage from './pages/MasterPage';
 import AuditPage from './pages/AuditPage';
 import UsersPage from './pages/UsersPage';
@@ -48,6 +49,7 @@ const navItems = [
   { to: '/exports', label: 'Export records', icon: FileOutput },
   { to: '/hrms', label: 'HRMS & Duty', icon: Users },
   { to: '/court', label: 'Court Cases', icon: ShieldCheck },
+  { to: '/citizen', label: 'Citizen Services', icon: FolderKanban },
 ];
 const supporting = [
   { to: '/masters', label: 'Master data', icon: Database },
@@ -463,6 +465,7 @@ function AppShell() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/hrms" element={<HRMSPage currentUser={user} />} />
             <Route path="/court" element={<CourtPage currentUser={user} />} />
+            <Route path="/citizen" element={<CitizenPage currentUser={user} />} />
             <Route
               path="/cases"
               element={
