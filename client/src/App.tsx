@@ -15,6 +15,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Smartphone,
   Users,
   X,
@@ -70,6 +71,10 @@ function AppShell() {
   const [mfaModal, setMfaModal] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
+  const [settingsModal, setSettingsModal] = useState(false);
+  const [themePref, setThemePref] = useState(() => localStorage.getItem('cdmp_theme') || 'light');
+  const [pageSizePref, setPageSizePref] = useState(() => localStorage.getItem('cdmp_page_size') || '25');
+  const [dateFormatPref, setDateFormatPref] = useState(() => localStorage.getItem('cdmp_date_format') || 'DD/MM/YYYY');
   const loc = useLocation();
   const navigate = useNavigate();
 
@@ -326,6 +331,17 @@ function AppShell() {
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => {
                         setUserMenuOpen(false);
+                        setSettingsModal(true);
+                      }}
+                    >
+                      <Sliders size={14} /> All Settings & Preferences
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
                         setMfaModal(true);
                       }}
                     >
@@ -337,10 +353,32 @@ function AppShell() {
                       style={{ justifyContent: 'flex-start' }}
                       onClick={() => {
                         setUserMenuOpen(false);
+                        setSettingsModal(true);
+                      }}
+                    >
+                      <Sliders size={14} /> All Settings & Preferences
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
                         setPwModal(true);
                       }}
                     >
                       <KeyRound size={14} /> Settings: Change Password
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSettingsModal(true);
+                      }}
+                    >
+                      <Sliders size={14} /> All Settings & Preferences
                     </button>
                     <button
                       type="button"
@@ -399,6 +437,106 @@ function AppShell() {
       <GlobalSearchModal open={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
       {pwModal && <ChangePasswordModal onClose={() => setPwModal(false)} />}
       {mfaModal && <MfaSetupModal user={user} onUpdated={setUser} onClose={() => setMfaModal(false)} />}
+      {settingsModal && (
+        <div className="modal-backdrop">
+          <div className="modal-card small-modal">
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">USER PREFERENCES</div>
+                <h3>Settings</h3>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setSettingsModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="form-grid" style={{ gridTemplateColumns: '1fr', gap: 12, marginTop: 12 }}>
+              <label className="field">
+                <span>Theme</span>
+                <select
+                  value={themePref}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setThemePref(val);
+                    localStorage.setItem('cdmp_theme', val);
+                    document.documentElement.setAttribute('data-theme', val);
+                  }}
+                >
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="system">System Default</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Language</span>
+                <select
+                  value={lang}
+                  onChange={(e) => {
+                    if (e.target.value !== lang) toggleLang();
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Default Items Per Page</span>
+                <select
+                  value={pageSizePref}
+                  onChange={(e) => {
+                    setPageSizePref(e.target.value);
+                    localStorage.setItem('cdmp_page_size', e.target.value);
+                  }}
+                >
+                  <option value="15">15 rows</option>
+                  <option value="25">25 rows</option>
+                  <option value="50">50 rows</option>
+                  <option value="100">100 rows</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Date Format</span>
+                <select
+                  value={dateFormatPref}
+                  onChange={(e) => {
+                    setDateFormatPref(e.target.value);
+                    localStorage.setItem('cdmp_date_format', e.target.value);
+                  }}
+                >
+                  <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                </select>
+              </label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  onClick={() => {
+                    setSettingsModal(false);
+                    setMfaModal(true);
+                  }}
+                >
+                  <Smartphone size={14} /> Authenticator MFA
+                </button>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  onClick={() => {
+                    setSettingsModal(false);
+                    setPwModal(true);
+                  }}
+                >
+                  <KeyRound size={14} /> Change Password
+                </button>
+              </div>
+            </div>
+            <div className="modal-actions" style={{ marginTop: 18 }}>
+              <button type="button" className="button primary" onClick={() => setSettingsModal(false)}>
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {logoutConfirm && (
         <div className="modal-backdrop">
           <div className="modal-card small-modal">
