@@ -31,6 +31,7 @@ import NewCaseWizard from './pages/NewCaseWizard';
 import ReportsPage from './pages/ReportsPage';
 import ImportPage from './pages/ImportPage';
 import ExportPage from './pages/ExportPage';
+import HRMSPage from './pages/HRMSPage';
 import MasterPage from './pages/MasterPage';
 import AuditPage from './pages/AuditPage';
 import UsersPage from './pages/UsersPage';
@@ -44,6 +45,7 @@ const navItems = [
   { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/imports', label: 'Import workbook', icon: FileInput },
   { to: '/exports', label: 'Export records', icon: FileOutput },
+  { to: '/hrms', label: 'HRMS & Duty', icon: Users },
 ];
 const supporting = [
   { to: '/masters', label: 'Master data', icon: Database },
@@ -457,6 +459,7 @@ function AppShell() {
         <div className="page-wrap">
           <Routes>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/hrms" element={<HRMSPage currentUser={user} />} />
             <Route
               path="/cases"
               element={

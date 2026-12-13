@@ -12,6 +12,7 @@ import { errors } from './middleware/errors.js';
 import auth from './routes/auth.js';
 import records from './routes/records.js';
 import files from './routes/importExport.js';
+import hrms from './routes/hrms.js';
 import insights from './routes/insights.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -115,6 +116,7 @@ app.use('/api/v1/auth', auth);
 app.use('/api/v1', records);
 app.use('/api/v1', files);
 app.use('/api/v1', insights);
+app.use('/api/v1/hrms', hrms);
 
 const clientDistCandidates = [
   path.resolve(__dirname, '../../client/dist'),
