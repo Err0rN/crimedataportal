@@ -107,22 +107,16 @@ The repository includes [render.yaml](render.yaml) and `.node-version` (`22`) fo
 
 ---
 
-## Demo Credentials
+## Demo / Training Environment
 
-All seeded demo accounts share the password **`DemoAccess2026!`**  
-Privileged MFA code (for `demo.admin` and `demo.state`): **`246810`**
+This repository contains a standalone criminal data maintenance portal. Demo accounts are not publicly documented for security reasons.
 
-| Username | Role | Scope / Jurisdiction | Capabilities |
-|---|---|---|---|
-| `demo.admin` | `SUPER_ADMIN` | Statewide (`DEMO-01`) | Full access, Master Data, Users, Audit Verify (MFA) |
-| `demo.state` | `STATE_OFFICER` | Statewide (`DEMO-01`) | Read, Reports, Unmasked Export (MFA) |
-| `demo.range` | `RANGE_DIG` | Central Range (`RANGE-01`) | Read & Export within Range |
-| `demo.sp` | `DISTRICT_SP` | North District (`DIST-01`) | Read, Create, Update, Verify, Unmasked Export |
-| `demo.sdpo` | `SDPO` | North Division (`SUB-01`) | Read & Update within Sub-Division |
-| `demo.sho` | `SHO` | Riverbend PS (`PS-001`) | Create, Update, Delete, Verify, Masked Export |
-| `demo.io` | `IO` | Assigned Cases (`DEMO-CASE-001`, `DEMO-CASE-004`) | View/Update assigned cases & linked child records |
-| `demo.entry` | `DATA_ENTRY` | Riverbend PS (`PS-001`) | Create-only (cannot update, verify, or delete) |
-| `demo.audit` | `AUDITOR` | Statewide (`DEMO-01`) | Read-only records & Audit Trail view/export |
+If you are deploying this for training purposes:
+1. Copy `.env.example` to `.env`
+2. Set strong, unique `JWT_SECRET` and `FIELD_ENCRYPTION_KEY` values
+3. For production deployments, disable all demo/training accounts and enforce TOTP MFA via **Settings → Authenticator MFA**
+
+**NEVER commit real credentials to this repository.**
 
 ---
 
