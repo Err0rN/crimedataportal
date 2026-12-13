@@ -41,7 +41,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "Master PS collection; District पर dependent"
+        "rule": "Master PS collection; depends on District"
       },
       {
         "key": "FIR_Year",
@@ -57,7 +57,7 @@
         "type": "number",
         "required": true,
         "auto": false,
-        "rule": "उस PS+year का serial"
+        "rule": "Serial number for that PS and year"
       },
       {
         "key": "Date_of_FIR",
@@ -81,7 +81,7 @@
         "type": "datetime-local",
         "required": true,
         "auto": false,
-        "rule": "सूचना प्राप्ति का समय"
+        "rule": "Date and time information was received at PS"
       },
       {
         "key": "General_Diary_Entry_No",
@@ -153,7 +153,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "दिशा और दूरी"
+        "rule": "Direction and distance from Police Station"
       },
       {
         "key": "Beat_Number",
@@ -169,7 +169,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "विस्तृत पता"
+        "rule": "Detailed address of place of occurrence"
       },
       {
         "key": "Outside_PS_Limit",
@@ -177,7 +177,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "यदि घटना PS सीमा से बाहर"
+        "rule": "Check if occurrence is outside PS limit"
       },
       {
         "key": "Other_PS_Name",
@@ -185,7 +185,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "Outside limit होने पर"
+        "rule": "Required if outside PS limit"
       },
       {
         "key": "Other_District",
@@ -201,7 +201,7 @@
         "type": "textarea",
         "required": true,
         "auto": false,
-        "rule": "प्रत्येक: Act_Code, Section_Code, Act_Name, Section_Description"
+        "rule": "Each item: Act_Code, Section_Code, Act_Name, Section_Description"
       },
       {
         "key": "FIR_Contents",
@@ -209,7 +209,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "शिकायत/सूचना का पूर्ण विवरण"
+        "rule": "Full details of complaint or information"
       },
       {
         "key": "Delay_Reason",
@@ -217,7 +217,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "यदि FIR date - occurrence > 24 घंटे"
+        "rule": "Required if delay between occurrence and FIR > 24 hours"
       },
       {
         "key": "Inquest_UDR_Case_No",
@@ -225,7 +225,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "यदि लागू हो"
+        "rule": "If applicable"
       },
       {
         "key": "Total_Property_Value",
@@ -233,7 +233,7 @@
         "type": "number",
         "required": false,
         "auto": false,
-        "rule": "Property involved होने पर"
+        "rule": "Required if property is involved"
       },
       {
         "key": "Action_Taken",
@@ -265,7 +265,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "पुलिस क्रमांक"
+        "rule": "Police buckle number"
       },
       {
         "key": "IO_Contact",
@@ -321,7 +321,7 @@
         "type": "boolean",
         "required": true,
         "auto": false,
-        "rule": "Complainant को पढ़कर सुनाया गया"
+        "rule": "Confirmed that FIR was read over to complainant"
       },
       {
         "key": "Free_Copy_Given",
@@ -329,7 +329,7 @@
         "type": "boolean",
         "required": true,
         "auto": false,
-        "rule": "निःशुल्क प्रति दी गई"
+        "rule": "Confirmed that free copy was given to complainant"
       },
       {
         "key": "Remarks",
@@ -391,7 +391,7 @@
         "type": "text",
         "required": false,
         "auto": true,
-        "rule": "Module 1 से link"
+        "rule": "Linked to Module 1 (Case ID)"
       },
       {
         "key": "Name",
@@ -399,7 +399,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "पूरा नाम; title case"
+        "rule": "Full name (title case)"
       },
       {
         "key": "Father_Husband_Name",
@@ -415,7 +415,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "Exact date या केवल वर्ष"
+        "rule": "Exact date or year of birth"
       },
       {
         "key": "Age",
@@ -423,7 +423,7 @@
         "type": "number",
         "required": false,
         "auto": false,
-        "rule": "0–120; यदि DOB न हो"
+        "rule": "0–120; required if DOB is not available"
       },
       {
         "key": "Sex",
@@ -527,7 +527,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "यदि कोई अन्य सरकारी ID"
+        "rule": "If any other government ID is provided"
       },
       {
         "key": "Other_ID_Number",
@@ -599,7 +599,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "निवास का PS"
+        "rule": "Police Station of residence"
       },
       {
         "key": "District_Address",
@@ -639,7 +639,7 @@
         "type": "boolean",
         "required": true,
         "auto": false,
-        "rule": "FIR पर हस्ताक्षर/अंगूठा"
+        "rule": "Signature or thumb impression on FIR"
       },
       {
         "key": "Remarks",
@@ -781,7 +781,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "विस्तृत विवरण"
+        "rule": "Detailed description"
       },
       {
         "key": "Hospital_Name",
@@ -789,7 +789,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "MLC में उपचार का स्थान"
+        "rule": "Hospital where MLC treatment was given"
       },
       {
         "key": "MLC_Number",
@@ -805,7 +805,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "यदि age < 18 और POCSO sections लागू"
+        "rule": "True if age < 18 and POCSO sections apply"
       },
       {
         "key": "Victim_Compensation_Applied",
@@ -891,7 +891,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "उपनाम"
+        "rule": "Aliases or nicknames"
       },
       {
         "key": "Father_Husband_Name",
@@ -1075,7 +1075,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "Landmark सहित"
+        "rule": "Full address with landmark"
       },
       {
         "key": "Address_Verified",
@@ -1091,7 +1091,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "चेचक, तिल, निशान, टैटू, घाव आदि"
+        "rule": "Mole, scar, tattoo, birthmark, etc."
       },
       {
         "key": "Height_cms",
@@ -1211,7 +1211,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "यदि पहले से criminal record हो"
+        "rule": "Required if prior criminal record exists"
       },
       {
         "key": "Previous_Convictions",
@@ -1219,7 +1219,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "प्रत्येक: FIR No., State, District, PS, Case Description, Conviction/Acquittal Details"
+        "rule": "Each item: FIR No., State, District, PS, Case Description, Conviction/Acquittal Details"
       },
       {
         "key": "Is_Dangerous",
@@ -1291,7 +1291,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "Yes होने पर case reference"
+        "rule": "Provide case reference if Yes"
       },
       {
         "key": "Status_of_Accused",
@@ -1417,7 +1417,7 @@
         "type": "date",
         "required": false,
         "auto": false,
-        "rule": "यदि bail मिली हो"
+        "rule": "Required if bail was granted"
       },
       {
         "key": "Bail_Type",
@@ -1433,7 +1433,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "जमानतदार का नाम"
+        "rule": "Name of surety / bailer"
       },
       {
         "key": "Bailer_Father_Husband_Name",
@@ -1473,7 +1473,7 @@
         "type": "date",
         "required": false,
         "auto": false,
-        "rule": "यदि आत्मसमर्पण हो"
+        "rule": "Required if accused surrendered"
       },
       {
         "key": "Witness1_Name",
@@ -1481,7 +1481,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "Arrest Memo पर witness"
+        "rule": "Witness on Arrest Memo"
       },
       {
         "key": "Witness1_Address",
@@ -1521,7 +1521,7 @@
         "type": "boolean",
         "required": true,
         "auto": false,
-        "rule": "परिवार को सूचित किया गया"
+        "rule": "Whether relative was informed of arrest"
       },
       {
         "key": "Relative_Informed_Name",
@@ -1695,7 +1695,7 @@
         "type": "date",
         "required": false,
         "auto": false,
-        "rule": "Seized/Recovered होने पर"
+        "rule": "Required if property was seized or recovered"
       },
       {
         "key": "Seizure_Time",
@@ -1853,7 +1853,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "जिस न्यायालय में पेश किया गया"
+        "rule": "Court where accused/case was produced"
       },
       {
         "key": "Final_Report_Type",
@@ -1909,7 +1909,7 @@
         "type": "textarea",
         "required": true,
         "auto": false,
-        "rule": "प्रत्येक accused के लिए Module 4 से Ref"
+        "rule": "accused   Module 4  Ref"
       },
       {
         "key": "Accused_Not_ChargeSheeted_List",
@@ -1917,7 +1917,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "Suspects की सूची"
+        "rule": "Suspects"
       },
       {
         "key": "Witness_List",
@@ -1925,7 +1925,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "Module 10 से Ref"
+        "rule": "Module 10  Ref"
       },
       {
         "key": "Documents_Relied_Upon",
@@ -1957,7 +1957,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "यौन अपराधों में अनिवार्य"
+        "rule": ""
       },
       {
         "key": "Prosecution_Sanction_Obtained",
@@ -1965,7 +1965,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "यदि आवश्यक हो"
+        "rule": ""
       },
       {
         "key": "Brief_Facts_of_Case",
@@ -1989,7 +1989,7 @@
         "type": "boolean",
         "required": false,
         "auto": false,
-        "rule": "यदि Final Report हो"
+        "rule": "Final Report"
       },
       {
         "key": "Number_of_Enclosures",
@@ -2051,7 +2051,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "यदि उपलब्ध हो (eCourts)"
+        "rule": "(eCourts)"
       },
       {
         "key": "Judgment_Date",
@@ -2147,7 +2147,7 @@
         "type": "textarea",
         "required": true,
         "auto": false,
-        "rule": "प्रत्येक accused का अलग result"
+        "rule": "accused   result"
       },
       {
         "key": "Juvenile_Details",
@@ -2155,7 +2155,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "यदि juvenile accused हो"
+        "rule": "juvenile accused"
       },
       {
         "key": "Appeal_Filed",
@@ -2219,7 +2219,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "Investigation/prosecution पर टिप्पणी"
+        "rule": "Investigation/prosecution"
       },
       {
         "key": "Case_Duration_Days",
@@ -2353,7 +2353,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "प्रत्येक conviction का MO, property का प्रकार और मूल्य"
+        "rule": "conviction  MO, property"
       },
       {
         "key": "Relatives_Details",
@@ -2361,7 +2361,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "नाम, संबंध, पता"
+        "rule": ""
       },
       {
         "key": "Associates_Details",
@@ -2369,7 +2369,7 @@
         "type": "textarea",
         "required": false,
         "auto": false,
-        "rule": "नाम, पता, संबंध"
+        "rule": ""
       },
       {
         "key": "Cases_Suspected_With_Reasons",
@@ -2377,7 +2377,7 @@
         "type": "text",
         "required": false,
         "auto": false,
-        "rule": "definite suspicion के कारण"
+        "rule": "definite suspicion"
       },
       {
         "key": "Convictions_Details",
@@ -2519,7 +2519,7 @@
         "type": "text",
         "required": true,
         "auto": false,
-        "rule": "Aadhaar और contact number सहित"
+        "rule": "Aadhaar  contact number"
       },
       {
         "key": "Aadhaar_Number",
