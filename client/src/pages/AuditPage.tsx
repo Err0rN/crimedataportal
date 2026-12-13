@@ -247,64 +247,55 @@ export default function AuditPage({ currentUser }: { currentUser: any }) {
       </div>
 
       {selected && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
-          }}
-        >
-          <div className="record-modal" style={{ maxWidth: 700 }}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">AUDIT EVENT DETAIL</div>
-                <h2>{selected.action}</h2>
-                <p>
-                  {selected.username || 'system'} ({selected.role || '—'}) ·{' '}
-                  {new Date(selected.timestamp).toLocaleString()}
-                </p>
-              </div>
-              <button className="icon-btn" onClick={() => setSelected(null)}>
-                <X size={18} />
-              </button>
+        <div className="panel" style={{ marginTop: 18 }}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">AUDIT EVENT DETAIL</div>
+              <h3>{selected.action}</h3>
+              <p>
+                {selected.username || 'system'} ({selected.role || '—'}) ·{' '}
+                {new Date(selected.timestamp).toLocaleString()}
+              </p>
             </div>
-            <div className="modal-body">
-              <div className="detail-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 14 }}>
-                <div className="detail-item">
-                  <small>Module / Record</small>
-                  <span>{selected.module || '—'} · {selected.recordId || '—'}</span>
-                </div>
-                <div className="detail-item">
-                  <small>IP Address</small>
-                  <span>{selected.ipAddress || '—'}</span>
-                </div>
-                <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
-                  <small>SHA-256 Hash</small>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{selected.hash}</span>
-                </div>
-                <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
-                  <small>Previous Hash</small>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{selected.previousHash}</span>
-                </div>
-              </div>
-              <strong style={{ fontSize: 12.5, display: 'block', marginBottom: 6 }}>
-                Event Payload (Before / After / Details)
-              </strong>
-              <pre
-                style={{
-                  background: 'var(--surface-alt)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  padding: 12,
-                  fontSize: 12,
-                  overflow: 'auto',
-                  maxHeight: 280,
-                  margin: 0,
-                }}
-              >
-                {JSON.stringify(selected.details || {}, null, 2)}
-              </pre>
+            <button className="icon-btn" onClick={() => setSelected(null)}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="detail-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 14 }}>
+            <div className="detail-item">
+              <small>Module / Record</small>
+              <span>{selected.module || '—'} · {selected.recordId || '—'}</span>
+            </div>
+            <div className="detail-item">
+              <small>IP Address</small>
+              <span>{selected.ipAddress || '—'}</span>
+            </div>
+            <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
+              <small>SHA-256 Hash</small>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{selected.hash}</span>
+            </div>
+            <div className="detail-item" style={{ gridColumn: '1 / -1' }}>
+              <small>Previous Hash</small>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{selected.previousHash}</span>
             </div>
           </div>
+          <strong style={{ fontSize: 12.5, display: 'block', marginBottom: 6 }}>
+            Event Payload (Before / After / Details)
+          </strong>
+          <pre
+            style={{
+              background: 'var(--surface-alt)',
+              border: '1px solid var(--border)',
+              borderRadius: 8,
+              padding: 12,
+              fontSize: 12,
+              overflow: 'auto',
+              maxHeight: 280,
+              margin: 0,
+            }}
+          >
+            {JSON.stringify(selected.details || {}, null, 2)}
+          </pre>
         </div>
       )}
     </section>

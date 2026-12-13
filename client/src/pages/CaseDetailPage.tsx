@@ -56,6 +56,7 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
     Transfer_District: '',
     Transfer_Reason: '',
   });
+  const [deleteTarget, setDeleteTarget] = useState<{ module: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const canVerify = ['SUPER_ADMIN', 'SHO', 'DISTRICT_SP'].includes(currentUser.role);
@@ -197,13 +198,19 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
     }
   }
 
-  async function deleteChild(module: string, itemId: string) {
-    if (!confirm('Move this linked record to deleted archive?')) return;
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setBusy(true);
     try {
-      await api.delete(`/records/${module}/${itemId}`, { data: { reason: 'Removed in Case Detail' } });
+      await api.delete(`/records/${deleteTarget.module}/${deleteTarget.id}`, {
+        data: { reason: 'Removed in Case Detail' },
+      });
+      setDeleteTarget(null);
       await loadAll();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -423,7 +430,7 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
                       {['SUPER_ADMIN', 'SHO'].includes(currentUser.role) && (
                         <button
                           className="icon-btn danger-icon"
-                          onClick={() => deleteChild(activeTab.module, item._id)}
+                          onClick={() => setDeleteTarget({ module: activeTab.module, id: item._id })}
                           title="Delete"
                         >
                           <Trash2 size={15} />
@@ -439,46 +446,39 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
       )}
 
       {modal && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setModal(null);
-          }}
-        >
-          <form className="record-modal" onSubmit={submitForm}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">
-                  {modal.item ? 'UPDATE' : 'ADD'} · {modalMeta?.title}
-                </div>
-                <h2>{modal.item ? 'Edit record' : `Add ${activeTab.label}`}</h2>
+        <form className="panel" style={{ marginTop: 18 }} onSubmit={submitForm}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">
+                {modal.item ? 'UPDATE' : 'ADD'} · {modalMeta?.title}
               </div>
-              <button type="button" className="icon-btn" onClick={() => setModal(null)}>
-                <X size={18} />
-              </button>
+              <h3>{modal.item ? 'Edit record' : `Add ${activeTab.label}`}</h3>
             </div>
-            <div className="modal-body">
-              <div className="form-grid">
-                {modalFields.map((f: any) => (
-                  <FieldInput
-                    key={f.key}
-                    field={f}
-                    value={form[f.key]}
-                    onChange={(v) => setForm({ ...form, [f.key]: v })}
-                    form={form}
-                    masters={{
-                      ...masters,
-                      cases: [caseRec],
-                      accused: children['accused-suspect-management'] || [],
-                    }}
-                    lockedCaseId={id}
-                  />
-                ))}
-              </div>
-            </div>
-            {error && <div className="modal-error">{error}</div>}
-            <div className="modal-footer">
-              <div />
+            <button type="button" className="icon-btn" onClick={() => setModal(null)}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="form-grid">
+            {modalFields.map((f: any) => (
+              <FieldInput
+                key={f.key}
+                field={f}
+                value={form[f.key]}
+                onChange={(v) => setForm({ ...form, [f.key]: v })}
+                form={form}
+                masters={{
+                  ...masters,
+                  cases: [caseRec],
+                  accused: children['accused-suspect-management'] || [],
+                }}
+                lockedCaseId={id}
+              />
+            ))}
+          </div>
+          {error && <div className="modal-error" style={{ margin: '14px 0 0' }}>{error}</div>}
+          <div className="mapping-actions">
+            <div />
+            <div style={{ display: 'flex', gap: 10 }}>
               <button
                 type="button"
                 className="button secondary"
@@ -492,82 +492,77 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
                 </button>
               )}
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       )}
       {transferModal && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setTransferModal(false);
-          }}
-        >
-          <form className="small-modal" onSubmit={submitTransfer}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">ZERO FIR / JURISDICTION TRANSFER</div>
-                <h2>Transfer Case</h2>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setTransferModal(false)}>
-                <X size={18} />
-              </button>
+        <form className="panel" style={{ marginTop: 18 }} onSubmit={submitTransfer}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">ZERO FIR / JURISDICTION TRANSFER</div>
+              <h3>Transfer Case</h3>
             </div>
-            <div className="form-grid">
-              <label className="field">
-                <span>
-                  Target Police Station <i>*</i>
-                </span>
-                <select
-                  required
-                  value={transferForm.Transfer_PS_Name}
-                  onChange={(e) =>
-                    setTransferForm({ ...transferForm, Transfer_PS_Name: e.target.value })
-                  }
-                >
-                  <option value="">Select destination PS…</option>
-                  {masters.policeStations.map((p) => (
-                    <option key={p.code} value={p.name}>
-                      {p.code} — {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>
-                  Target District <i>*</i>
-                </span>
-                <select
-                  required
-                  value={transferForm.Transfer_District}
-                  onChange={(e) =>
-                    setTransferForm({ ...transferForm, Transfer_District: e.target.value })
-                  }
-                >
-                  <option value="">Select destination District…</option>
-                  {masters.districts.map((d) => (
-                    <option key={d.code} value={d.name}>
-                      {d.code} — {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>
-                  Transfer Reason <i>*</i>
-                </span>
-                <textarea
-                  required
-                  rows={3}
-                  value={transferForm.Transfer_Reason}
-                  onChange={(e) =>
-                    setTransferForm({ ...transferForm, Transfer_Reason: e.target.value })
-                  }
-                  placeholder="Occurrence outside PS jurisdiction"
-                />
-              </label>
-            </div>
-            <div className="modal-footer">
-              <div />
+            <button type="button" className="icon-btn" onClick={() => setTransferModal(false)}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="form-grid">
+            <label className="field">
+              <span>
+                Target Police Station <i>*</i>
+              </span>
+              <select
+                required
+                value={transferForm.Transfer_PS_Name}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, Transfer_PS_Name: e.target.value })
+                }
+              >
+                <option value="">Select destination PS…</option>
+                {masters.policeStations.map((p) => (
+                  <option key={p.code} value={p.name}>
+                    {p.code} — {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>
+                Target District <i>*</i>
+              </span>
+              <select
+                required
+                value={transferForm.Transfer_District}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, Transfer_District: e.target.value })
+                }
+              >
+                <option value="">Select destination District…</option>
+                {masters.districts.map((d) => (
+                  <option key={d.code} value={d.name}>
+                    {d.code} — {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field wide-field">
+              <span>
+                Transfer Reason <i>*</i>
+              </span>
+              <textarea
+                required
+                rows={3}
+                value={transferForm.Transfer_Reason}
+                onChange={(e) =>
+                  setTransferForm({ ...transferForm, Transfer_Reason: e.target.value })
+                }
+                placeholder="Occurrence outside PS jurisdiction"
+              />
+            </label>
+          </div>
+          <div className="mapping-actions">
+            <div />
+            <div style={{ display: 'flex', gap: 10 }}>
               <button
                 type="button"
                 className="button secondary"
@@ -579,7 +574,49 @@ export default function CaseDetailPage({ currentUser }: { currentUser: any }) {
                 <ArrowRightLeft size={15} /> {busy ? 'Transferring…' : 'Confirm Transfer'}
               </button>
             </div>
-          </form>
+          </div>
+        </form>
+      )}
+      {deleteTarget && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+        >
+          <div className="small-modal">
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">CONFIRM DELETE</div>
+                <h2>Archive Linked Record?</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setDeleteTarget(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              This will move record <code>{deleteTarget.id}</code> to the deleted archive and log
+              the action in the audit trail.
+            </p>
+            <div className="modal-footer">
+              <div />
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button danger-ghost"
+                disabled={busy}
+                onClick={confirmDelete}
+              >
+                <Trash2 size={15} /> {busy ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

@@ -77,6 +77,7 @@ export default function RecordsPage({
   const [modal, setModal] = useState(false);
   const [current, setCurrent] = useState<Item | null>(null);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<any[]>([]);
@@ -220,16 +221,20 @@ export default function RecordsPage({
     }
   }
 
-  async function remove(item: Item) {
-    if (!confirm('Move this record to the deleted records archive?')) return;
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setBusy(true);
     try {
-      await api.delete(`/records/${module}/${item._id}`, {
-        data: { reason: 'Removed in local demo' },
+      await api.delete(`/records/${module}/${deleteTarget._id}`, {
+        data: { reason: 'Removed in portal' },
       });
+      setDeleteTarget(null);
       setModal(false);
       await load();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -767,53 +772,41 @@ export default function RecordsPage({
       </div>
 
       {modal && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setModal(false);
-          }}
-        >
-          <form className="record-modal" onSubmit={submit}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">
-                  {current ? 'EDIT RECORD' : 'NEW RECORD'} · {fields.length} FIELDS
-                </div>
-                <h2>
-                  {current ? 'Update' : 'Create'} {title}
-                </h2>
-                <p>Fields marked required follow the SRS record definition.</p>
+        <form className="panel" style={{ marginTop: 18 }} onSubmit={submit}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">
+                {current ? 'EDIT RECORD' : 'NEW RECORD'} · {fields.length} FIELDS
               </div>
-              <button type="button" className="icon-btn" onClick={() => setModal(false)}>
-                <X size={19} />
-              </button>
+              <h3>
+                {current ? 'Update' : 'Create'} {title}
+              </h3>
+              <p>Fields marked required follow the SRS record definition.</p>
             </div>
-            <div className="modal-body">
-              <div className="form-intro">
-                <span className="live-dot" /> DEMO DATA ONLY{' '}
-                <span className="form-intro-note">
-                  System identifiers and audit timestamps are generated automatically.
-                </span>
-              </div>
-              <div className="form-grid">
-                {visibleFields.map((f) => (
-                  <FieldInput
-                    key={f.key}
-                    field={f}
-                    value={form[f.key]}
-                    onChange={(v) => setForm({ ...form, [f.key]: v })}
-                    form={form}
-                    masters={masters}
-                  />
-                ))}
-              </div>
-            </div>
-            <div className="modal-footer">
+            <button type="button" className="icon-btn" onClick={() => setModal(false)}>
+              <X size={19} />
+            </button>
+          </div>
+          <div className="form-grid">
+            {visibleFields.map((f) => (
+              <FieldInput
+                key={f.key}
+                field={f}
+                value={form[f.key]}
+                onChange={(v) => setForm({ ...form, [f.key]: v })}
+                form={form}
+                masters={masters}
+              />
+            ))}
+          </div>
+          {error && <div className="modal-error" style={{ margin: '14px 0 0' }}>{error}</div>}
+          <div className="mapping-actions">
+            <div style={{ display: 'flex', gap: 10 }}>
               {current && canDelete && (
                 <button
                   type="button"
                   className="button danger-ghost"
-                  onClick={() => remove(current)}
+                  onClick={() => setDeleteTarget(current)}
                 >
                   <Trash2 size={15} /> Delete
                 </button>
@@ -833,7 +826,8 @@ export default function RecordsPage({
                   <CheckCircle2 size={14} /> Verified
                 </span>
               )}
-              <div />
+            </div>
+            <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="button secondary" onClick={() => setModal(false)}>
                 {canSaveModal ? 'Cancel' : 'Close'}
               </button>
@@ -844,8 +838,50 @@ export default function RecordsPage({
                 </button>
               )}
             </div>
-            {error && <div className="modal-error">{error}</div>}
-          </form>
+          </div>
+        </form>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+        >
+          <div className="small-modal">
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">CONFIRM DELETE</div>
+                <h2>Archive Record?</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setDeleteTarget(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              This will move record <code>{deleteTarget._id}</code> to the deleted archive and log
+              the action in the audit trail.
+            </p>
+            <div className="modal-footer">
+              <div />
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button danger-ghost"
+                disabled={busy}
+                onClick={confirmRemove}
+              >
+                <Trash2 size={15} /> {busy ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

@@ -26,6 +26,7 @@ export default function MasterPage() {
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [form, setForm] = useState<any>({});
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -74,13 +75,17 @@ export default function MasterPage() {
     }
   }
 
-  async function remove(item: any) {
-    if (!confirm(`Archive ${item.name}?`)) return;
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setBusy(true);
     try {
-      await api.delete(`/masters/${type}/${item._id}`);
+      await api.delete(`/masters/${type}/${deleteTarget._id}`);
+      setDeleteTarget(null);
       await load();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -184,7 +189,7 @@ export default function MasterPage() {
                       <button
                         className="icon-btn danger-icon"
                         title="Archive"
-                        onClick={() => remove(item)}
+                        onClick={() => setDeleteTarget(item)}
                       >
                         <Trash2 size={15} />
                       </button>
@@ -209,18 +214,17 @@ export default function MasterPage() {
       </div>
 
       {modal && (
-        <div className="modal-backdrop">
-          <form className="small-modal" onSubmit={save}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">MASTER DATA</div>
-                <h2>{editing ? 'Update' : 'Add'} {label}</h2>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setModal(false)}>
-                <X size={18} />
-              </button>
+        <form className="panel" style={{ marginTop: 18 }} onSubmit={save}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">MASTER DATA</div>
+              <h3>{editing ? 'Update' : 'Add'} {label}</h3>
             </div>
-            <div className="form-grid">
+            <button type="button" className="icon-btn" onClick={() => setModal(false)}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="form-grid">
               <label className="field">
                 <span>
                   Code <i>*</i>
@@ -307,10 +311,11 @@ export default function MasterPage() {
                   />
                 </label>
               )}
-            </div>
-            {error && <div className="modal-error">{error}</div>}
-            <div className="modal-footer">
-              <div />
+          </div>
+          {error && <div className="modal-error" style={{ margin: '14px 0 0' }}>{error}</div>}
+          <div className="mapping-actions">
+            <div />
+            <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="button secondary" onClick={() => setModal(false)}>
                 Cancel
               </button>
@@ -319,7 +324,49 @@ export default function MasterPage() {
                 {busy ? 'Saving…' : 'Save value'}
               </button>
             </div>
-          </form>
+          </div>
+        </form>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+        >
+          <div className="small-modal">
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">CONFIRM ARCHIVE</div>
+                <h2>Archive {deleteTarget.name}?</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setDeleteTarget(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              Master code <code>{deleteTarget.code}</code> will be marked inactive.
+            </p>
+            <div className="modal-footer">
+              <div />
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button danger-ghost"
+                disabled={busy}
+                onClick={confirmRemove}
+              >
+                <Trash2 size={15} /> {busy ? 'Archiving…' : 'Confirm Archive'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

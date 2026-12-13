@@ -235,18 +235,17 @@ export default function UsersPage({ currentUser }: { currentUser: any }) {
       )}
 
       {show && (
-        <div className="modal-backdrop">
-          <form className="small-modal" onSubmit={save}>
-            <div className="modal-header">
-              <div>
-                <div className="eyebrow">ACCESS CONTROL</div>
-                <h2>{editing ? `Edit ${editing.username}` : 'Create demo user'}</h2>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setShow(false)}>
-                <X size={18} />
-              </button>
+        <form className="panel" style={{ marginTop: 18 }} onSubmit={save}>
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">ACCESS CONTROL</div>
+              <h3>{editing ? `Edit ${editing.username}` : 'Create demo user'}</h3>
             </div>
-            <div className="form-grid">
+            <button type="button" className="icon-btn" onClick={() => setShow(false)}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="form-grid">
               {!editing && (
                 <label className="field">
                   <span>
@@ -329,10 +328,11 @@ export default function UsersPage({ currentUser }: { currentUser: any }) {
                   <span>Account active</span>
                 </label>
               )}
-            </div>
-            {error && <div className="modal-error">{error}</div>}
-            <div className="modal-footer">
-              <div />
+          </div>
+          {error && <div className="modal-error" style={{ margin: '14px 0 0' }}>{error}</div>}
+          <div className="mapping-actions">
+            <div />
+            <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="button secondary" onClick={() => setShow(false)}>
                 Cancel
               </button>
@@ -340,8 +340,8 @@ export default function UsersPage({ currentUser }: { currentUser: any }) {
                 <Save size={15} /> {busy ? 'Saving…' : editing ? 'Save user' : 'Create user'}
               </button>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       )}
     </section>
   );
