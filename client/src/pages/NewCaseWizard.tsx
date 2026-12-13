@@ -53,6 +53,16 @@ export default function NewCaseWizard() {
   const [createdCaseId, setCreatedCaseId] = useState('');
 
   useEffect(() => {
+    if (createdCaseId) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [createdCaseId]);
+
+  useEffect(() => {
     Promise.all([
       api.get('/masters/district'),
       api.get('/masters/police-station'),
