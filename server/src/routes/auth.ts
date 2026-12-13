@@ -6,6 +6,8 @@ import { User, Role } from '../models/index.js';
 import { audit } from '../services/audit.js';
 import {
   buildOtpAuthUri,
+  decryptField,
+  encryptField,
   generateTotpSecret,
   verifyTotpCode,
 } from '../services/crypto.js';
@@ -101,11 +103,10 @@ router.post('/mfa', authLimit, async (req, res, next) => {
     if (!user?.isActive) return res.status(401).json({ error: 'Account inactive' });
 
     const code = String(req.body.code || '').trim();
-    const allowDemoMfa = process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_MFA === 'true';
-    const totpValid = user.mfaSecret ? verifyTotpCode(user.mfaSecret, code) : false;
-    const demoValid = !user.mfaSecret && allowDemoMfa && code === '246810';
+    const totpSecret = user.mfaSecret ? decryptField(user.mfaSecret) : '';
+    const totpValid = totpSecret ? verifyTotpCode(totpSecret, code) : false;
 
-    if (!totpValid && !demoValid) {
+    if (!totpValid) {
       await audit({
         userId: user._id,
         username: user.username,
@@ -139,7 +140,7 @@ router.post('/mfa', authLimit, async (req, res, next) => {
 router.post('/mfa/setup', requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const totpSecret = generateTotpSecret();
-    req.user.mfaSecret = totpSecret;
+    req.user.mfaSecret = encryptField(totpSecret);
     await req.user.save();
     res.json({
       secret: totpSecret,

@@ -3,6 +3,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -100,6 +101,16 @@ app.get('/api/v1/health', (_req, res) =>
     name: 'Casebook Standalone Criminal Data Portal API',
   })
 );
+const heavyOpLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many import/export requests; please wait a minute.' },
+});
+
+app.use('/api/v1/import', heavyOpLimit);
+app.use('/api/v1/export', heavyOpLimit);
 app.use('/api/v1/auth', auth);
 app.use('/api/v1', records);
 app.use('/api/v1', files);

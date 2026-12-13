@@ -114,7 +114,7 @@ const auditSchema = new Schema(
     previousHash: { type: String, required: true },
     hash: { type: String, required: true },
   },
-  { versionKey: false }
+  { versionKey: false, capped: { size: 52428800, max: 100000 } }
 );
 auditSchema.index({ timestamp: -1, userId: 1, action: 1 });
 auditSchema.pre(['updateOne', 'findOneAndUpdate', 'updateMany'], function () {
