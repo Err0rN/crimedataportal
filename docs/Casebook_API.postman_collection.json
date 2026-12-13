@@ -1,0 +1,112 @@
+{
+  "info": {
+    "name": "Casebook Standalone Criminal Data Portal API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Postman collection for SRS/CDMP/2026-FINAL local prototype."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (SHO - No MFA)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"demo.sho\",\"password\":\"DemoAccess2026!\"}"
+            }
+          }
+        },
+        {
+          "name": "Login (Super Admin Step 1)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"demo.admin\",\"password\":\"DemoAccess2026!\"}"
+            }
+          }
+        },
+        {
+          "name": "MFA Verify",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/mfa",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\":\"<paste-challenge>\",\"code\":\"246810\"}"
+            }
+          }
+        },
+        {
+          "name": "Current User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Cases & Records",
+      "item": [
+        {
+          "name": "List FIR Cases",
+          "request": { "method": "GET", "url": "{{baseUrl}}/records/fir-case-registration" }
+        },
+        {
+          "name": "Get Case by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/records/fir-case-registration/DEMO-CASE-001" }
+        },
+        {
+          "name": "List Accused for Case",
+          "request": { "method": "GET", "url": "{{baseUrl}}/cases/DEMO-CASE-001/accused-suspect-management" }
+        },
+        {
+          "name": "Global Search (Phonetic)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/search/global?q=Aarav&phonetic=true" }
+        },
+        {
+          "name": "Verify FIR",
+          "request": { "method": "POST", "url": "{{baseUrl}}/records/fir-case-registration/DEMO-CASE-001/verify" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard, Reports & Audit",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/summary" }
+        },
+        {
+          "name": "Monthly Crime Report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reports/monthly-crime" }
+        },
+        {
+          "name": "Export FIRs (.xlsx)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/export/fir-case-registration?format=xlsx" }
+        },
+        {
+          "name": "Audit Log",
+          "request": { "method": "GET", "url": "{{baseUrl}}/audit" }
+        },
+        {
+          "name": "Verify Audit Hash Chain",
+          "request": { "method": "POST", "url": "{{baseUrl}}/audit/verify" }
+        }
+      ]
+    }
+  ]
+}

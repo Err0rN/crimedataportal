@@ -1,0 +1,284 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { rateLimit } from 'express-rate-limit';
+import { User, Role } from '../models/index.js';
+import { audit } from '../services/audit.js';
+import { requireAuth, signToken, logAccessDenied, AuthRequest } from '../middleware/auth.js';
+
+const router = Router();
+const authLimit = rateLimit({
+  windowMs: 60_000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const secret = () => process.env.JWT_SECRET || 'local-prototype-secret-change-me-please';
+
+function isStrongPassword(pw: string): boolean {
+  return (
+    pw.length >= 12 &&
+    /[A-Z]/.test(pw) &&
+    /[a-z]/.test(pw) &&
+    /[0-9]/.test(pw) &&
+    /[^A-Za-z0-9]/.test(pw)
+  );
+}
+
+function refreshCookieOptions(req: any) {
+  const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: isHttps,
+    maxAge: 7 * 86400000,
+  };
+}
+
+router.post('/login', authLimit, async (req, res, next) => {
+  try {
+    const username = String(req.body.username || '').trim().toLowerCase();
+    const user = await User.findOne({ username });
+    const ok =
+      user &&
+      user.isActive &&
+      (await bcrypt.compare(String(req.body.password || ''), user.passwordHash));
+    if (!ok) {
+      await audit({
+        username,
+        action: 'LOGIN_FAILED',
+        module: 'auth',
+        ipAddress: req.ip,
+        details: { reason: user && !user.isActive ? 'Account inactive' : 'Invalid credentials' },
+      });
+      return res.status(401).json({ error: 'Username or password is incorrect' });
+    }
+    if (user.mfaEnabled) {
+      const challenge = jwt.sign(
+        { sub: user._id.toString(), purpose: 'demo-mfa' },
+        secret(),
+        { expiresIn: '5m' }
+      );
+      return res.json({ mfaRequired: true, challenge });
+    }
+    user.lastLogin = new Date();
+    await user.save();
+    const access = signToken(user);
+    const refresh = signToken(user, '7d');
+    res.cookie('refreshToken', refresh, refreshCookieOptions(req));
+    await audit({
+      userId: user._id,
+      username: user.username,
+      role: user.role,
+      action: 'LOGIN',
+      module: 'auth',
+      ipAddress: req.ip,
+    });
+    res.json({ accessToken: access, user: publicUser(user) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/mfa', authLimit, async (req, res, next) => {
+  try {
+    if (String(req.body.code) !== '246810') {
+      await audit({
+        action: 'LOGIN_FAILED',
+        module: 'auth',
+        ipAddress: req.ip,
+        details: { reason: 'Invalid MFA code' },
+      });
+      return res.status(401).json({ error: 'Demo verification code is 246810' });
+    }
+    const p = jwt.verify(String(req.body.challenge || ''), secret()) as any;
+    if (p.purpose !== 'demo-mfa') {
+      return res.status(401).json({ error: 'Verification challenge expired' });
+    }
+    const user = await User.findById(p.sub);
+    if (!user?.isActive) return res.status(401).json({ error: 'Account inactive' });
+    user.lastLogin = new Date();
+    await user.save();
+    const accessToken = signToken(user);
+    res.cookie('refreshToken', signToken(user, '7d'), refreshCookieOptions(req));
+    await audit({
+      userId: user._id,
+      username: user.username,
+      role: user.role,
+      action: 'LOGIN_MFA',
+      module: 'auth',
+      ipAddress: req.ip,
+    });
+    res.json({ accessToken, user: publicUser(user) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/refresh', async (req, res) => {
+  try {
+    const p = jwt.verify(req.cookies?.refreshToken || '', secret()) as any;
+    const user = await User.findById(p.sub);
+    if (!user?.isActive) throw new Error();
+    const refresh = signToken(user, '7d');
+    res.cookie('refreshToken', refresh, refreshCookieOptions(req));
+    res.json({ accessToken: signToken(user) });
+  } catch {
+    return res.status(401).json({ error: 'Refresh session expired' });
+  }
+});
+
+router.post('/logout', requireAuth, async (req: AuthRequest, res) => {
+  res.clearCookie('refreshToken');
+  await audit({
+    userId: req.user._id,
+    username: req.user.username,
+    role: req.user.role,
+    action: 'LOGOUT',
+    module: 'auth',
+    ipAddress: req.ip,
+  });
+  res.json({ ok: true });
+});
+
+router.get('/me', requireAuth, (req: AuthRequest, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+router.post('/change-password', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const currentPassword = String(req.body.currentPassword || '');
+    const newPassword = String(req.body.newPassword || '');
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        error:
+          'New password must be at least 12 characters with uppercase, lowercase, number, and special character',
+      });
+    }
+    const ok = await bcrypt.compare(currentPassword, req.user.passwordHash);
+    if (!ok) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+    req.user.passwordHash = await bcrypt.hash(newPassword, 12);
+    await req.user.save();
+    await audit({
+      userId: req.user._id,
+      username: req.user.username,
+      role: req.user.role,
+      action: 'PASSWORD_CHANGE',
+      module: 'auth',
+      recordId: String(req.user._id),
+      ipAddress: req.ip,
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.get('/roles', requireAuth, async (_req, res, next) => {
+  try {
+    const items = await Role.find().sort({ roleName: 1 }).lean();
+    res.json({ items });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/users', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    if (req.user.role !== 'SUPER_ADMIN') {
+      await logAccessDenied(req, 'users', 'Super Admin role required to create user');
+      return res.status(403).json({ error: 'Super Admin role required' });
+    }
+    const { username, password, role, jurisdiction = {}, mfaEnabled = false } = req.body;
+    if (!username || !password || !isStrongPassword(String(password))) {
+      return res.status(400).json({
+        error:
+          'Username and a password (12+ chars with upper, lower, digit, and symbol) are required',
+      });
+    }
+    const user = await User.create({
+      username,
+      passwordHash: await bcrypt.hash(password, 12),
+      role,
+      jurisdiction,
+      mfaEnabled,
+    });
+    await audit({
+      userId: req.user._id,
+      username: req.user.username,
+      role: req.user.role,
+      action: 'USER_CREATE',
+      module: 'users',
+      recordId: String(user._id),
+      details: { after: publicUser(user) },
+      ipAddress: req.ip,
+    });
+    res.status(201).json({ user: publicUser(user) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.put('/users/:id', requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    if (req.user.role !== 'SUPER_ADMIN') {
+      await logAccessDenied(req, 'users', 'Super Admin role required to update user');
+      return res.status(403).json({ error: 'Super Admin role required' });
+    }
+    const existing = await User.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'User not found' });
+    const before = publicUser(existing);
+    if (req.body.role) existing.role = req.body.role;
+    if (req.body.jurisdiction) existing.jurisdiction = req.body.jurisdiction;
+    if (typeof req.body.mfaEnabled === 'boolean') existing.mfaEnabled = req.body.mfaEnabled;
+    if (typeof req.body.isActive === 'boolean') existing.isActive = req.body.isActive;
+    if (req.body.password) {
+      if (!isStrongPassword(String(req.body.password))) {
+        return res.status(400).json({
+          error:
+            'Password must be at least 12 characters with uppercase, lowercase, number, and special character',
+        });
+      }
+      existing.passwordHash = await bcrypt.hash(String(req.body.password), 12);
+    }
+    await existing.save();
+    await audit({
+      userId: req.user._id,
+      username: req.user.username,
+      role: req.user.role,
+      action: 'USER_UPDATE',
+      module: 'users',
+      recordId: String(existing._id),
+      details: { before, after: publicUser(existing) },
+      ipAddress: req.ip,
+    });
+    res.json({ user: publicUser(existing) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.get('/users', requireAuth, async (req: AuthRequest, res) => {
+  if (req.user.role !== 'SUPER_ADMIN') {
+    await logAccessDenied(req, 'users', 'Super Admin role required to list users');
+    return res.status(403).json({ error: 'Super Admin role required' });
+  }
+  const users = await User.find().select('-passwordHash').sort('username');
+  res.json({ items: users });
+});
+
+function publicUser(u: any) {
+  return {
+    _id: String(u._id),
+    username: u.username,
+    role: u.role,
+    jurisdiction: u.jurisdiction,
+    mfaEnabled: u.mfaEnabled,
+    isActive: u.isActive,
+    lastLogin: u.lastLogin,
+  };
+}
+
+export default router;

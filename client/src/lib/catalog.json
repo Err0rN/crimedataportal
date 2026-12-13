@@ -1,0 +1,2669 @@
+[
+  {
+    "id": 1,
+    "title": "FIR / Case Registration",
+    "fields": [
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": "MongoDB `_id`"
+      },
+      {
+        "key": "FIR_Number",
+        "label": "FIR Number",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "18-digit: 1(category)+4(district)+4(PS)+year+serial; unique per PS+year"
+      },
+      {
+        "key": "Case_Category",
+        "label": "Case Category",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "FIR / Zero FIR / UDR / PAR / NCR / MLC"
+      },
+      {
+        "key": "District",
+        "label": "District",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Master District collection"
+      },
+      {
+        "key": "Police_Station",
+        "label": "Police Station",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Master PS collection; District पर dependent"
+      },
+      {
+        "key": "FIR_Year",
+        "label": "FIR Year",
+        "type": "number",
+        "required": true,
+        "auto": false,
+        "rule": "4-digit"
+      },
+      {
+        "key": "FIR_Serial_No",
+        "label": "FIR Serial No",
+        "type": "number",
+        "required": true,
+        "auto": false,
+        "rule": "उस PS+year का serial"
+      },
+      {
+        "key": "Date_of_FIR",
+        "label": "Date of FIR",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": "≤ current date"
+      },
+      {
+        "key": "Time_of_FIR",
+        "label": "Time of FIR",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "HH:MM (24-hour)"
+      },
+      {
+        "key": "Date_Time_Received_at_PS",
+        "label": "Date Time Received at PS",
+        "type": "datetime-local",
+        "required": true,
+        "auto": false,
+        "rule": "सूचना प्राप्ति का समय"
+      },
+      {
+        "key": "General_Diary_Entry_No",
+        "label": "General Diary Entry No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "GD reference"
+      },
+      {
+        "key": "GD_Entry_Time",
+        "label": "GD Entry Time",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Type_of_Information",
+        "label": "Type of Information",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Written / Oral / Electronic"
+      },
+      {
+        "key": "Occurrence_Day",
+        "label": "Occurrence Day",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Day of week"
+      },
+      {
+        "key": "Occurrence_Date_From",
+        "label": "Occurrence Date From",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": "≤ FIR date"
+      },
+      {
+        "key": "Occurrence_Date_To",
+        "label": "Occurrence Date To",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": "≥ From"
+      },
+      {
+        "key": "Occurrence_Time_From",
+        "label": "Occurrence Time From",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "HH:MM"
+      },
+      {
+        "key": "Occurrence_Time_To",
+        "label": "Occurrence Time To",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Place_Direction_from_PS",
+        "label": "Place Direction from PS",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "दिशा और दूरी"
+      },
+      {
+        "key": "Beat_Number",
+        "label": "Beat Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Beat/area code"
+      },
+      {
+        "key": "Place_of_Occurrence_Address",
+        "label": "Place of Occurrence Address",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "विस्तृत पता"
+      },
+      {
+        "key": "Outside_PS_Limit",
+        "label": "Outside PS Limit",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "यदि घटना PS सीमा से बाहर"
+      },
+      {
+        "key": "Other_PS_Name",
+        "label": "Other PS Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Outside limit होने पर"
+      },
+      {
+        "key": "Other_District",
+        "label": "Other District",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Acts_Sections",
+        "label": "Acts Sections",
+        "type": "textarea",
+        "required": true,
+        "auto": false,
+        "rule": "प्रत्येक: Act_Code, Section_Code, Act_Name, Section_Description"
+      },
+      {
+        "key": "FIR_Contents",
+        "label": "FIR Contents",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "शिकायत/सूचना का पूर्ण विवरण"
+      },
+      {
+        "key": "Delay_Reason",
+        "label": "Delay Reason",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "यदि FIR date - occurrence > 24 घंटे"
+      },
+      {
+        "key": "Inquest_UDR_Case_No",
+        "label": "Inquest UDR Case No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "यदि लागू हो"
+      },
+      {
+        "key": "Total_Property_Value",
+        "label": "Total Property Value",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": "Property involved होने पर"
+      },
+      {
+        "key": "Action_Taken",
+        "label": "Action Taken",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Registered & investigation taken up / Directed IO / Refused / Transferred to PS jurisdiction"
+      },
+      {
+        "key": "IO_Name",
+        "label": "IO Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Investigating Officer"
+      },
+      {
+        "key": "IO_Rank",
+        "label": "IO Rank",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Rank master"
+      },
+      {
+        "key": "IO_Buckle_No",
+        "label": "IO Buckle No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "पुलिस क्रमांक"
+      },
+      {
+        "key": "IO_Contact",
+        "label": "IO Contact",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Transfer_PS_Name",
+        "label": "Transfer PS Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Action = Transferred"
+      },
+      {
+        "key": "Transfer_District",
+        "label": "Transfer District",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Transfer_Reason",
+        "label": "Transfer Reason",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Time_Despatched_to_Court",
+        "label": "Date Time Despatched to Court",
+        "type": "datetime-local",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Case_Status",
+        "label": "Case Status",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Registered / Under Investigation / ChargeSheeted / Court / Closed / Transferred / Reopened"
+      },
+      {
+        "key": "FIR_Read_Over_Confirmed",
+        "label": "FIR Read Over Confirmed",
+        "type": "boolean",
+        "required": true,
+        "auto": false,
+        "rule": "Complainant को पढ़कर सुनाया गया"
+      },
+      {
+        "key": "Free_Copy_Given",
+        "label": "Free Copy Given",
+        "type": "boolean",
+        "required": true,
+        "auto": false,
+        "rule": "निःशुल्क प्रति दी गई"
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Created_By",
+        "label": "Created By",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": "User ID (Ref)"
+      },
+      {
+        "key": "Created_At",
+        "label": "Created At",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Last_Updated_By",
+        "label": "Last Updated By",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Last_Updated_At",
+        "label": "Last Updated At",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Complainant / Informant",
+    "fields": [
+      {
+        "key": "Complainant_ID",
+        "label": "Complainant ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": "Module 1 से link"
+      },
+      {
+        "key": "Name",
+        "label": "Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "पूरा नाम; title case"
+      },
+      {
+        "key": "Father_Husband_Name",
+        "label": "Father Husband Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Year_of_Birth",
+        "label": "Date Year of Birth",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Exact date या केवल वर्ष"
+      },
+      {
+        "key": "Age",
+        "label": "Age",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": "0–120; यदि DOB न हो"
+      },
+      {
+        "key": "Sex",
+        "label": "Sex",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "M / F / O"
+      },
+      {
+        "key": "Nationality",
+        "label": "Nationality",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Default: Indian"
+      },
+      {
+        "key": "Religion",
+        "label": "Religion",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Master"
+      },
+      {
+        "key": "Caste_Category",
+        "label": "Caste Category",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "General / SC / ST / OBC / Other"
+      },
+      {
+        "key": "Occupation",
+        "label": "Occupation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Passport_No",
+        "label": "Passport No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Passport_Date_of_Issue",
+        "label": "Passport Date of Issue",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Passport_Place_of_Issue",
+        "label": "Passport Place of Issue",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Aadhaar_Number",
+        "label": "Aadhaar Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "12-digit numeric; Verhoeff checksum optional"
+      },
+      {
+        "key": "PAN_Number",
+        "label": "PAN Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Format: 5 letters + 4 digits + 1 letter"
+      },
+      {
+        "key": "Voter_ID",
+        "label": "Voter ID",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Driving_License_No",
+        "label": "Driving License No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Other_ID_Type",
+        "label": "Other ID Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "यदि कोई अन्य सरकारी ID"
+      },
+      {
+        "key": "Other_ID_Number",
+        "label": "Other ID Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Mobile_Number",
+        "label": "Mobile Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "10-digit numeric"
+      },
+      {
+        "key": "Alternate_Contact",
+        "label": "Alternate Contact",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Email_ID",
+        "label": "Email ID",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Email format"
+      },
+      {
+        "key": "Address_Type",
+        "label": "Address Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Permanent / Present / Temporary"
+      },
+      {
+        "key": "Address_Line1",
+        "label": "Address Line1",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "House/street"
+      },
+      {
+        "key": "Address_Line2",
+        "label": "Address Line2",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Landmark"
+      },
+      {
+        "key": "Village_Town_City",
+        "label": "Village Town City",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Police_Station_Address",
+        "label": "Police Station Address",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "निवास का PS"
+      },
+      {
+        "key": "District_Address",
+        "label": "District Address",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "State_Address",
+        "label": "State Address",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "PIN_Code",
+        "label": "PIN Code",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "6-digit numeric"
+      },
+      {
+        "key": "Is_Same_as_Occurrence_Address",
+        "label": "Is Same as Occurrence Address",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "Checkbox"
+      },
+      {
+        "key": "Signature_Thumb_Impression",
+        "label": "Signature Thumb Impression",
+        "type": "boolean",
+        "required": true,
+        "auto": false,
+        "rule": "FIR पर हस्ताक्षर/अंगूठा"
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Victim Management",
+    "fields": [
+      {
+        "key": "Victim_ID",
+        "label": "Victim ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Name",
+        "label": "Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Father_Husband_Name",
+        "label": "Father Husband Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Year_of_Birth",
+        "label": "Date Year of Birth",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Age",
+        "label": "Age",
+        "type": "number",
+        "required": true,
+        "auto": false,
+        "rule": "0–120"
+      },
+      {
+        "key": "Sex",
+        "label": "Sex",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "M / F / O"
+      },
+      {
+        "key": "Nationality",
+        "label": "Nationality",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Religion",
+        "label": "Religion",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Caste_Category",
+        "label": "Caste Category",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "SC/ST/OBC/General"
+      },
+      {
+        "key": "Occupation",
+        "label": "Occupation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Aadhaar_Number",
+        "label": "Aadhaar Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Mobile_Number",
+        "label": "Mobile Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Address",
+        "label": "Address",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Injury_Type",
+        "label": "Injury Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Simple / Grievous / Fatal / No Injury"
+      },
+      {
+        "key": "Nature_of_Injury",
+        "label": "Nature of Injury",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "विस्तृत विवरण"
+      },
+      {
+        "key": "Hospital_Name",
+        "label": "Hospital Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "MLC में उपचार का स्थान"
+      },
+      {
+        "key": "MLC_Number",
+        "label": "MLC Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Medico-Legal Case reference"
+      },
+      {
+        "key": "Is_POCSO_Victim",
+        "label": "Is POCSO Victim",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "यदि age < 18 और POCSO sections लागू"
+      },
+      {
+        "key": "Victim_Compensation_Applied",
+        "label": "Victim Compensation Applied",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Compensation_Application_Date",
+        "label": "Compensation Application Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Compensation_Status",
+        "label": "Compensation Status",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Pending / Sanctioned / Rejected"
+      },
+      {
+        "key": "Victim_Witness_Protection_Needed",
+        "label": "Victim Witness Protection Needed",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Accused / Suspect Management",
+    "fields": [
+      {
+        "key": "Accused_ID",
+        "label": "Accused ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Accused_Type",
+        "label": "Accused Type",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "ChargeSheeted / Not ChargeSheeted (Suspect) / Absconding / Proclaimed Offender"
+      },
+      {
+        "key": "Name",
+        "label": "Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Aliases_Nicknames",
+        "label": "Aliases Nicknames",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "उपनाम"
+      },
+      {
+        "key": "Father_Husband_Name",
+        "label": "Father Husband Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Year_of_Birth",
+        "label": "Date Year of Birth",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Age",
+        "label": "Age",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": "0–120"
+      },
+      {
+        "key": "Sex",
+        "label": "Sex",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "M / F / O"
+      },
+      {
+        "key": "Nationality",
+        "label": "Nationality",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Religion",
+        "label": "Religion",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Caste_Category",
+        "label": "Caste Category",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "SC/ST/OBC/General"
+      },
+      {
+        "key": "Occupation",
+        "label": "Occupation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Educational_Qualification",
+        "label": "Educational Qualification",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Illiterate / Primary / Secondary / Graduate / Post-Graduate"
+      },
+      {
+        "key": "Income_Group",
+        "label": "Income Group",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "BPL / Middle / High"
+      },
+      {
+        "key": "Living_Status",
+        "label": "Living Status",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Alone / With Family / With Associate / Pucca House / Kachcha House / Slum / Homeless"
+      },
+      {
+        "key": "Passport_No",
+        "label": "Passport No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Passport_Date_of_Issue",
+        "label": "Passport Date of Issue",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Passport_Place_of_Issue",
+        "label": "Passport Place of Issue",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Aadhaar_Number",
+        "label": "Aadhaar Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "PAN_Number",
+        "label": "PAN Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Voter_ID",
+        "label": "Voter ID",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Driving_License_No",
+        "label": "Driving License No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Other_ID_Type",
+        "label": "Other ID Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Other_ID_Number",
+        "label": "Other ID Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Mobile_Number",
+        "label": "Mobile Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Email_ID",
+        "label": "Email ID",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Address",
+        "label": "Address",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Landmark सहित"
+      },
+      {
+        "key": "Address_Verified",
+        "label": "Address Verified",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Identification_Marks",
+        "label": "Identification Marks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "चेचक, तिल, निशान, टैटू, घाव आदि"
+      },
+      {
+        "key": "Height_cms",
+        "label": "Height cms",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Build",
+        "label": "Build",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Thin / Medium / Stout"
+      },
+      {
+        "key": "Complexion",
+        "label": "Complexion",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Fair / Wheatish / Dark"
+      },
+      {
+        "key": "Hair",
+        "label": "Hair",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Eyes",
+        "label": "Eyes",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Teeth",
+        "label": "Teeth",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Deformities_Peculiarities",
+        "label": "Deformities Peculiarities",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Speech_Gait_Peculiarity",
+        "label": "Speech Gait Peculiarity",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Dress_Habit",
+        "label": "Dress Habit",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Habit",
+        "label": "Habit",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Language_Dialect",
+        "label": "Language Dialect",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Finger_Print_Taken",
+        "label": "Finger Print Taken",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Finger_Print_Bureau_Serial_No",
+        "label": "Finger Print Bureau Serial No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Provisional_Criminal_No",
+        "label": "Provisional Criminal No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Regular_Criminal_No",
+        "label": "Regular Criminal No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "यदि पहले से criminal record हो"
+      },
+      {
+        "key": "Previous_Convictions",
+        "label": "Previous Convictions",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "प्रत्येक: FIR No., State, District, PS, Case Description, Conviction/Acquittal Details"
+      },
+      {
+        "key": "Is_Dangerous",
+        "label": "Is Dangerous",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Previously_Escaped_Bail",
+        "label": "Previously Escaped Bail",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Generally_Armed",
+        "label": "Generally Armed",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Operates_With_Accomplices",
+        "label": "Operates With Accomplices",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Has_Past_Criminal_Record",
+        "label": "Has Past Criminal Record",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Is_Recidivist",
+        "label": "Is Recidivist",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Likely_To_Escape_Bail",
+        "label": "Likely To Escape Bail",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Threatens_Victims_Witnesses",
+        "label": "Threatens Victims Witnesses",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Wanted_in_Other_Case",
+        "label": "Wanted in Other Case",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "Yes होने पर case reference"
+      },
+      {
+        "key": "Status_of_Accused",
+        "label": "Status of Accused",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Not Arrested / Bailed by Police / Bailed by Court / Judicial Custody / Evading / Proclaimed Offender"
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Arrest & Custody",
+    "fields": [
+      {
+        "key": "Arrest_ID",
+        "label": "Arrest ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Accused_ID",
+        "label": "Accused ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Arrest_Date",
+        "label": "Arrest Date",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Arrest_Time",
+        "label": "Arrest Time",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "HH:MM"
+      },
+      {
+        "key": "Place_of_Arrest",
+        "label": "Place of Arrest",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Distance_from_PS",
+        "label": "Distance from PS",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Arresting_Officer_Name",
+        "label": "Arresting Officer Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Arresting_Officer_Rank",
+        "label": "Arresting Officer Rank",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Arresting_Officer_Buckle_No",
+        "label": "Arresting Officer Buckle No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Arresting_Officer_Contact",
+        "label": "Arresting Officer Contact",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Custody_Type",
+        "label": "Custody Type",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Police Custody / Judicial Custody"
+      },
+      {
+        "key": "Date_of_Release_on_Bail",
+        "label": "Date of Release on Bail",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": "यदि bail मिली हो"
+      },
+      {
+        "key": "Bail_Type",
+        "label": "Bail Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Police Bail / Court Bail"
+      },
+      {
+        "key": "Bailer_Name",
+        "label": "Bailer Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "जमानतदार का नाम"
+      },
+      {
+        "key": "Bailer_Father_Husband_Name",
+        "label": "Bailer Father Husband Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Bailer_Occupation",
+        "label": "Bailer Occupation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Bailer_Address",
+        "label": "Bailer Address",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Forwarded_to_Court",
+        "label": "Date Forwarded to Court",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_of_Surrender",
+        "label": "Date of Surrender",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": "यदि आत्मसमर्पण हो"
+      },
+      {
+        "key": "Witness1_Name",
+        "label": "Witness1 Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Arrest Memo पर witness"
+      },
+      {
+        "key": "Witness1_Address",
+        "label": "Witness1 Address",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Witness1_Relation_to_Arrestee",
+        "label": "Witness1 Relation to Arrestee",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Witness2_Name",
+        "label": "Witness2 Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Witness2_Address",
+        "label": "Witness2 Address",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Information_to_Relative",
+        "label": "Information to Relative",
+        "type": "boolean",
+        "required": true,
+        "auto": false,
+        "rule": "परिवार को सूचित किया गया"
+      },
+      {
+        "key": "Relative_Informed_Name",
+        "label": "Relative Informed Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Relative_Informed_Contact",
+        "label": "Relative Informed Contact",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Medical_Examination_Done",
+        "label": "Medical Examination Done",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "title": "Property / Muddemal Management",
+    "fields": [
+      {
+        "key": "Property_ID",
+        "label": "Property ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Property_Status",
+        "label": "Property Status",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Stolen / Recovered / Seized / Involved / Unclaimed / Intestate"
+      },
+      {
+        "key": "Property_Type",
+        "label": "Property Type",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Vehicle / Electronics / Jewellery / Cash / Firearm / Document / Other"
+      },
+      {
+        "key": "Property_Description",
+        "label": "Property Description",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Material",
+        "label": "Material",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Nomenclature",
+        "label": "Nomenclature",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Height_cms",
+        "label": "Height cms",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Breadth_cms",
+        "label": "Breadth cms",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Depth_cms",
+        "label": "Depth cms",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Weight_grams",
+        "label": "Weight grams",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Estimated_Value",
+        "label": "Estimated Value",
+        "type": "number",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Special_Feature_1",
+        "label": "Special Feature 1",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Special_Feature_2",
+        "label": "Special Feature 2",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Special_Feature_3",
+        "label": "Special Feature 3",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Identification_Marks_on_Property",
+        "label": "Identification Marks on Property",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Seizure_Date",
+        "label": "Seizure Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": "Seized/Recovered होने पर"
+      },
+      {
+        "key": "Seizure_Time",
+        "label": "Seizure Time",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Seizure_Place",
+        "label": "Seizure Place",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Seizing_Officer_Name",
+        "label": "Seizing Officer Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "From_Whom_Seized",
+        "label": "From Whom Seized",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "PS_Property_Register_No",
+        "label": "PS Property Register No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Muddemal register reference"
+      },
+      {
+        "key": "Muddemal_No",
+        "label": "Muddemal No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Recovery_Date",
+        "label": "Recovery Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Photograph_Collected",
+        "label": "Photograph Collected",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Disposal_Status",
+        "label": "Disposal Status",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "In Malkhana / Court / Returned / Auctioned / Destroyed"
+      },
+      {
+        "key": "Disposal_Date",
+        "label": "Disposal Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Disposal_Order_Reference",
+        "label": "Disposal Order Reference",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Court order / SP order"
+      },
+      {
+        "key": "Property_Sizeable",
+        "label": "Property Sizeable",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Condition_of_Property",
+        "label": "Condition of Property",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Good / Damaged / Perishable"
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "title": "Charge Sheet / Final Report",
+    "fields": [
+      {
+        "key": "ChargeSheet_ID",
+        "label": "ChargeSheet ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "ChargeSheet_No",
+        "label": "ChargeSheet No",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "ChargeSheet_Date",
+        "label": "ChargeSheet Date",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": "≥ FIR date; ≤ current date"
+      },
+      {
+        "key": "Court_Name",
+        "label": "Court Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "जिस न्यायालय में पेश किया गया"
+      },
+      {
+        "key": "Final_Report_Type",
+        "label": "Final Report Type",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "ChargeSheeted / Not ChargeSheeted (want of evidence) / FR Undetected / FR Untraced / FR Offence Abated / FR Un-occurred"
+      },
+      {
+        "key": "If_FR_Unoccurred_Reason",
+        "label": "If FR Unoccurred Reason",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "False / Mistake of Fact / Mistake of Law / Non-Cognizable / Civil Nature"
+      },
+      {
+        "key": "ChargeSheet_Type",
+        "label": "ChargeSheet Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Original / Supplementary"
+      },
+      {
+        "key": "IO_Name_at_ChargeSheet",
+        "label": "IO Name at ChargeSheet",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "IO_Rank",
+        "label": "IO Rank",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Acts_Sections_in_ChargeSheet",
+        "label": "Acts Sections in ChargeSheet",
+        "type": "textarea",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Accused_ChargeSheeted_List",
+        "label": "Accused ChargeSheeted List",
+        "type": "textarea",
+        "required": true,
+        "auto": false,
+        "rule": "प्रत्येक accused के लिए Module 4 से Ref"
+      },
+      {
+        "key": "Accused_Not_ChargeSheeted_List",
+        "label": "Accused Not ChargeSheeted List",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Suspects की सूची"
+      },
+      {
+        "key": "Witness_List",
+        "label": "Witness List",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Module 10 से Ref"
+      },
+      {
+        "key": "Documents_Relied_Upon",
+        "label": "Documents Relied Upon",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Document details, pages, brief contents"
+      },
+      {
+        "key": "Material_Objects_Relied_Upon",
+        "label": "Material Objects Relied Upon",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Description, perishable/permanent, location, disposal"
+      },
+      {
+        "key": "Laboratory_Analysis_Result",
+        "label": "Laboratory Analysis Result",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "FSL/Expert opinion"
+      },
+      {
+        "key": "Medical_Examination_Report_Attached",
+        "label": "Medical Examination Report Attached",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "यौन अपराधों में अनिवार्य"
+      },
+      {
+        "key": "Prosecution_Sanction_Obtained",
+        "label": "Prosecution Sanction Obtained",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "यदि आवश्यक हो"
+      },
+      {
+        "key": "Brief_Facts_of_Case",
+        "label": "Brief Facts of Case",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Charge_Framed",
+        "label": "Charge Framed",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Notice_Served_to_Complainant",
+        "label": "Notice Served to Complainant",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": "यदि Final Report हो"
+      },
+      {
+        "key": "Number_of_Enclosures",
+        "label": "Number of Enclosures",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "List_of_Enclosures",
+        "label": "List of Enclosures",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Dispatched_Date",
+        "label": "Dispatched Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Court Disposal & Appeal",
+    "fields": [
+      {
+        "key": "Disposal_ID",
+        "label": "Disposal ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Court_Case_Number",
+        "label": "Court Case Number",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "CC/ST number"
+      },
+      {
+        "key": "CNR_Number",
+        "label": "CNR Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "यदि उपलब्ध हो (eCourts)"
+      },
+      {
+        "key": "Judgment_Date",
+        "label": "Judgment Date",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Final_Result",
+        "label": "Final Result",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Convicted / Acquitted / Discharged / Compounded / Abated"
+      },
+      {
+        "key": "Conviction_Basis",
+        "label": "Conviction Basis",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Plea of Guilt at Charge / Plea of Guilt Later / After Trial"
+      },
+      {
+        "key": "Sentence_Type",
+        "label": "Sentence Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Imprisonment / Fine / Both / Probation / Death / Life"
+      },
+      {
+        "key": "Sentence_Duration_Years",
+        "label": "Sentence Duration Years",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Sentence_Duration_Months",
+        "label": "Sentence Duration Months",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Sentence_Duration_Days",
+        "label": "Sentence Duration Days",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Fine_Amount",
+        "label": "Fine Amount",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Compensation_Awarded",
+        "label": "Compensation Awarded",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Bond_Period",
+        "label": "Bond Period",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Bond_Amount",
+        "label": "Bond Amount",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Accused_wise_Result",
+        "label": "Accused wise Result",
+        "type": "textarea",
+        "required": true,
+        "auto": false,
+        "rule": "प्रत्येक accused का अलग result"
+      },
+      {
+        "key": "Juvenile_Details",
+        "label": "Juvenile Details",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "यदि juvenile accused हो"
+      },
+      {
+        "key": "Appeal_Filed",
+        "label": "Appeal Filed",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Appeal_Number",
+        "label": "Appeal Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Appellate_Court",
+        "label": "Appellate Court",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Appeal_Filing_Date",
+        "label": "Appeal Filing Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Appeal_Judgment_Date",
+        "label": "Appeal Judgment Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Appeal_Result",
+        "label": "Appeal Result",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Conviction Upheld / Set Aside / Modified / Acquittal Reversed"
+      },
+      {
+        "key": "Appeal_Sentence_Change",
+        "label": "Appeal Sentence Change",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Court_Observations",
+        "label": "Court Observations",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Investigation/prosecution पर टिप्पणी"
+      },
+      {
+        "key": "Case_Duration_Days",
+        "label": "Case Duration Days",
+        "type": "number",
+        "required": false,
+        "auto": true,
+        "rule": "Judgment date - FIR date"
+      },
+      {
+        "key": "Total_Witnesses_Examined",
+        "label": "Total Witnesses Examined",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Total_Accused_Persons",
+        "label": "Total Accused Persons",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "Criminal History / Dossier / History Sheet",
+    "fields": [
+      {
+        "key": "History_Sheet_No",
+        "label": "History Sheet No",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Dossier_No",
+        "label": "Dossier No",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Police_Station",
+        "label": "Police Station",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Name_with_Aliases",
+        "label": "Name with Aliases",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Father_Husband_Name",
+        "label": "Father Husband Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Village_of_Residence",
+        "label": "Village of Residence",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Voter_ID_Aadhaar",
+        "label": "Voter ID Aadhaar",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "KD_Suspect_Flag",
+        "label": "KD Suspect Flag",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "K.D. (Known Depredator) / Suspect"
+      },
+      {
+        "key": "Date_of_Opening_History_Sheet",
+        "label": "Date of Opening History Sheet",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_of_Expiry",
+        "label": "Date of Expiry",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_of_Closing",
+        "label": "Date of Closing",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Class_of_Offender",
+        "label": "Class of Offender",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Master"
+      },
+      {
+        "key": "Modus_Operandi_Details",
+        "label": "Modus Operandi Details",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "प्रत्येक conviction का MO, property का प्रकार और मूल्य"
+      },
+      {
+        "key": "Relatives_Details",
+        "label": "Relatives Details",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "नाम, संबंध, पता"
+      },
+      {
+        "key": "Associates_Details",
+        "label": "Associates Details",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "नाम, पता, संबंध"
+      },
+      {
+        "key": "Cases_Suspected_With_Reasons",
+        "label": "Cases Suspected With Reasons",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "definite suspicion के कारण"
+      },
+      {
+        "key": "Convictions_Details",
+        "label": "Convictions Details",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Case No., Court, Section, Sentence, Date"
+      },
+      {
+        "key": "Acquittals_Discharges",
+        "label": "Acquittals Discharges",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Case No., Court, Date, Reason"
+      },
+      {
+        "key": "General_Description",
+        "label": "General Description",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Age, height, speech, gait, malformation, marks, scars"
+      },
+      {
+        "key": "Likely_To_Commit_Crime_Outside",
+        "label": "Likely To Commit Crime Outside",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "To_Be_Shadowed_On_Release",
+        "label": "To Be Shadowed On Release",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Sphere_of_Operation",
+        "label": "Sphere of Operation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Criminal_Characteristics",
+        "label": "Criminal Characteristics",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Remarks",
+        "label": "Remarks",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "Witness Management",
+    "fields": [
+      {
+        "key": "Witness_ID",
+        "label": "Witness ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Case_ID",
+        "label": "Case ID",
+        "type": "text",
+        "required": false,
+        "auto": true,
+        "rule": ""
+      },
+      {
+        "key": "Name",
+        "label": "Name",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Father_Husband_Name",
+        "label": "Father Husband Name",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date_Year_of_Birth",
+        "label": "Date Year of Birth",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Age",
+        "label": "Age",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Sex",
+        "label": "Sex",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Occupation",
+        "label": "Occupation",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Address",
+        "label": "Address",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": "Aadhaar और contact number सहित"
+      },
+      {
+        "key": "Aadhaar_Number",
+        "label": "Aadhaar Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Mobile_Number",
+        "label": "Mobile Number",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Witness_Type",
+        "label": "Witness Type",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Eye Witness / Expert Witness / IO / Other"
+      },
+      {
+        "key": "Statement_Recorded",
+        "label": "Statement Recorded",
+        "type": "boolean",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Statement_Date",
+        "label": "Statement Date",
+        "type": "date",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Statement_Pages",
+        "label": "Statement Pages",
+        "type": "number",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Type_of_Evidence",
+        "label": "Type of Evidence",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Documents_Marked",
+        "label": "Documents Marked",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "Serial numbers of documents"
+      },
+      {
+        "key": "Disclosure_Statement_Uploaded",
+        "label": "Disclosure Statement Uploaded",
+        "type": "boolean",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "Station Registers",
+    "slug": "station-registers",
+    "fields": [
+      {
+        "key": "Register_Type",
+        "label": "Register Type",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Entry_Number",
+        "label": "Entry Number",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Date",
+        "label": "Date",
+        "type": "date",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Time",
+        "label": "Time",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": "HH:MM"
+      },
+      {
+        "key": "Subject",
+        "label": "Subject",
+        "type": "text",
+        "required": true,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Action_Taken",
+        "label": "Action Taken",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "IO_Assigned",
+        "label": "IO Assigned",
+        "type": "text",
+        "required": false,
+        "auto": false,
+        "rule": ""
+      },
+      {
+        "key": "Entry_Data",
+        "label": "Register Details (JSON or text)",
+        "type": "textarea",
+        "required": false,
+        "auto": false,
+        "rule": "Include fields relevant to the selected register type"
+      }
+    ]
+  }
+]
