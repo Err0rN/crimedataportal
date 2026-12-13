@@ -97,7 +97,13 @@ export const ENUM_CHOICES: Record<string, string[]> = {
   Final_Result: ['Convicted', 'Acquitted', 'Discharged', 'Compounded', 'Abated'],
   Conviction_Basis: ['Plea of Guilt at Charge', 'Plea of Guilt Later', 'After Trial'],
   Sentence_Type: ['Imprisonment', 'Fine', 'Both', 'Probation', 'Death', 'Life'],
-  Appeal_Result: ['Conviction Upheld', 'Set Aside', 'Modified', 'Acquittal Reversed'],
+  Appeal_Result: [
+    'Conviction Upheld',
+    'Set Aside',
+    'Modified',
+    'Conviction Modified',
+    'Acquittal Reversed',
+  ],
   Witness_Type: ['Eye Witness', 'Expert Witness', 'IO', 'Other'],
   KD_Suspect_Flag: ['K.D. (Known Depredator)', 'Suspect'],
   Register_Type: [
