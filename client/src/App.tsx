@@ -68,6 +68,8 @@ function AppShell() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [pwModal, setPwModal] = useState(false);
   const [mfaModal, setMfaModal] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [logoutConfirm, setLogoutConfirm] = useState(false);
   const loc = useLocation();
   const navigate = useNavigate();
 
@@ -221,7 +223,7 @@ function AppShell() {
             <small>No external police sync</small>
           </div>
         </div>
-        <button className="profile-row" onClick={logout} title="Sign out">
+        <button className="profile-row" onClick={() => setLogoutConfirm(true)} title="Sign out">
           <div className="avatar">{user.username.slice(-1).toUpperCase()}</div>
           <div className="profile-copy">
             <b>{user.username}</b>
@@ -290,9 +292,81 @@ function AppShell() {
             >
               <KeyRound size={16} />
             </button>
-            <button className="top-avatar" title={`${user.username} (${user.role})`}>
-              {user.username.slice(-1).toUpperCase()}
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button
+                className="top-avatar"
+                title={`${user.username} (${user.role}) · Settings`}
+                onClick={() => setUserMenuOpen((v) => !v)}
+              >
+                {user.username.slice(-1).toUpperCase()}
+              </button>
+              {userMenuOpen && (
+                <div
+                  className="panel"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 8px)',
+                    minWidth: 220,
+                    zIndex: 60,
+                    padding: 12,
+                    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.16)',
+                  }}
+                >
+                  <div style={{ padding: '4px 8px 10px', borderBottom: '1px solid var(--border)' }}>
+                    <div style={{ fontWeight: 700, fontSize: 13 }}>{user.username}</div>
+                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                      {roleNames[user.role] || user.role}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setMfaModal(true);
+                      }}
+                    >
+                      <Smartphone size={14} /> Settings: Authenticator MFA
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setPwModal(true);
+                      }}
+                    >
+                      <KeyRound size={14} /> Settings: Change Password
+                    </button>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      style={{ justifyContent: 'flex-start' }}
+                      onClick={() => {
+                        toggleLang();
+                      }}
+                    >
+                      <Languages size={14} /> Language: {lang === 'en' ? 'English (Switch to हिं)' : 'हिन्दी (Switch to EN)'}
+                    </button>
+                    <button
+                      type="button"
+                      className="button danger small"
+                      style={{ justifyContent: 'flex-start', marginTop: 4 }}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setLogoutConfirm(true);
+                      }}
+                    >
+                      <LogOut size={14} /> Sign Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         <div className="page-wrap">
@@ -325,6 +399,39 @@ function AppShell() {
       <GlobalSearchModal open={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
       {pwModal && <ChangePasswordModal onClose={() => setPwModal(false)} />}
       {mfaModal && <MfaSetupModal user={user} onUpdated={setUser} onClose={() => setMfaModal(false)} />}
+      {logoutConfirm && (
+        <div className="modal-backdrop">
+          <div className="modal-card small-modal">
+            <div className="modal-header">
+              <div>
+                <div className="eyebrow">CONFIRMATION</div>
+                <h3>Sign Out</h3>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setLogoutConfirm(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ margin: '12px 0 20px', color: 'var(--muted)' }}>
+              Are you sure you want to sign out of Casebook ({user.username})?
+            </p>
+            <div className="modal-actions">
+              <button type="button" className="button secondary" onClick={() => setLogoutConfirm(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button danger"
+                onClick={() => {
+                  setLogoutConfirm(false);
+                  void logout();
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
