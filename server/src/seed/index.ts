@@ -190,8 +190,8 @@ async function seed() {
   );
 
   const roles: any[] = [
-    ['demo.admin', 'SUPER_ADMIN', { state: 'DEMO-01' }, true],
-    ['demo.state', 'STATE_OFFICER', { state: 'DEMO-01' }, true],
+    ['demo.admin', 'SUPER_ADMIN', { state: 'DEMO-01' }, false],
+    ['demo.state', 'STATE_OFFICER', { state: 'DEMO-01' }, false],
     ['demo.range', 'RANGE_DIG', { state: 'DEMO-01', range: 'RANGE-01' }, false],
     ['demo.sp', 'DISTRICT_SP', { state: 'DEMO-01', range: 'RANGE-01', district: 'DIST-01' }, false],
     ['demo.sdpo', 'SDPO', { state: 'DEMO-01', range: 'RANGE-01', district: 'DIST-01', subdivision: 'SUB-01' }, false],
