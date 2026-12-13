@@ -240,7 +240,7 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
         type: { $in: ['district', 'police-station', 'act', 'section'] },
         isActive: true,
       })
-        .select('type code parentCode')
+        .select('type code name parentCode')
         .lean(),
       CrimeRecord.find({
         module: 'fir-case-registration',
@@ -251,19 +251,22 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
     ]);
 
     const distSet = new Set<string>();
+    const distCodes = new Map<string, string>();
     const psMap = new Map<string, string>();
     const actSet = new Set<string>();
     const secSet = new Set<string>();
     for (const m of activeMasters as any[]) {
       if (m.type === 'district') {
         distSet.add(m.code);
-        distSet.add(m.name);
+        if (m.name) distSet.add(m.name);
+        distCodes.set(m.code, m.code);
+        if (m.name) distCodes.set(m.name, m.code);
       } else if (m.type === 'police-station') {
         psMap.set(m.code, m.parentCode || '');
-        psMap.set(m.name, m.parentCode || '');
+        if (m.name) psMap.set(m.name, m.parentCode || '');
       } else if (m.type === 'act') {
         actSet.add(m.code);
-        actSet.add(m.name);
+        if (m.name) actSet.add(m.name);
       } else if (m.type === 'section') {
         secSet.add(`${m.parentCode || ''}|${m.code}`);
       }
@@ -271,6 +274,7 @@ router.post('/import/validate', async (req: AuthRequest, res, next) => {
 
     const masterCache: MasterCache = {
       districts: distSet,
+      districtCodes: distCodes,
       policeStations: psMap,
       acts: actSet,
       sections: secSet,

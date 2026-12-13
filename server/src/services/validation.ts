@@ -9,6 +9,7 @@ export interface ValidationIssue {
 
 export interface MasterCache {
   districts: Set<string>;
+  districtCodes?: Map<string, string>;
   policeStations: Map<string, string>;
   acts: Set<string>;
   sections: Set<string>;
@@ -563,7 +564,7 @@ export async function validateAsync(
               $or: [{ code: distVal }, { name: distVal }],
               isActive: true,
             }).lean()) as any);
-        const distCode = distMaster?.code || distVal;
+        const distCode = masterCache?.districtCodes?.get(distVal) || distMaster?.code || distVal;
         if (psParent !== distVal && psParent !== distCode) {
           problems.push({
             field: 'Police_Station',
