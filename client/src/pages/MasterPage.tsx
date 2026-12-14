@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Database, Edit3, Plus, Save, Search, ShieldAlert, Trash2, X } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 
@@ -48,11 +48,16 @@ export default function MasterPage() {
     void load();
   }, [type]);
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+
   function openModal(item?: any) {
     setEditing(item || null);
     setForm(item ? { ...item } : {});
     setError('');
     setModal(true);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   async function save(e: any) {
@@ -218,7 +223,7 @@ export default function MasterPage() {
       </div>
 
       {modal && (
-        <form className="panel" style={{ marginTop: 18 }} onSubmit={save}>
+        <form ref={formRef} className="panel" style={{ marginTop: 18 }} onSubmit={save}>
           <div className="panel-heading">
             <div>
               <div className="eyebrow">MASTER DATA</div>
