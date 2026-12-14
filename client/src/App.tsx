@@ -295,30 +295,6 @@ function AppShell() {
               <span>{t('Global search…')}</span>
               <kbd>⌘ K</kbd>
             </button>
-            <button
-              className="button secondary small"
-              onClick={toggleLang}
-              title="Switch English / हिन्दी"
-            >
-              <Languages size={14} /> {lang === 'en' ? 'हिं' : 'EN'}
-            </button>
-            <span className="environment">
-              <span className="live-dot" /> STANDALONE PORTAL
-            </span>
-            <button
-              className="icon-btn"
-              title="Authenticator MFA Setup"
-              onClick={() => setMfaModal(true)}
-            >
-              <Smartphone size={16} />
-            </button>
-            <button
-              className="icon-btn"
-              title="Change password"
-              onClick={() => setPwModal(true)}
-            >
-              <KeyRound size={16} />
-            </button>
             <div ref={userMenuRef} style={{ position: 'relative' }}>
               <button
                 className="top-avatar"

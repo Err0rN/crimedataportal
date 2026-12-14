@@ -2136,3 +2136,19 @@ tbody td {
   background: linear-gradient(90deg, #ffffff 0%, #f8fafc 100%);
   box-shadow: 0 2px 12px rgba(11, 34, 64, 0.06);
 }
+
+@media (max-width: 600px) {
+  .global-search-trigger kbd,
+  .global-search-trigger span {
+    display: none;
+  }
+  .global-search-trigger {
+    padding: 8px;
+  }
+  .breadcrumbs {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
