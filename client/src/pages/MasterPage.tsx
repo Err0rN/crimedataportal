@@ -166,7 +166,11 @@ export default function MasterPage() {
             </thead>
             <tbody>
               {filtered.map((item) => (
-                <tr key={item._id}>
+                <tr
+                  key={item._id}
+                  onClick={() => isAdmin && openModal(item)}
+                  style={{ cursor: isAdmin ? 'pointer' : 'default' }}
+                >
                   <td>
                     <code className="code-tag">{item.code}</code>
                   </td>
@@ -178,7 +182,7 @@ export default function MasterPage() {
                     <span className="status-pill active-status">Active</span>
                   </td>
                   {isAdmin && (
-                    <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                    <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                       <button
                         className="icon-btn"
                         title="Edit"
